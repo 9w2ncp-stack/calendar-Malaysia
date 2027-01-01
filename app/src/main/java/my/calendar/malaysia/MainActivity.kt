@@ -772,30 +772,35 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     4 -> {
-                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                                Text("💳  "+ui("GAJI & KEWANGAN","PAYDAY & FINANCE",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=12.sp)
-                                Text(ui("Tarikh gaji penjawat awam ${YearMonth.now().year}","Public service salary dates ${YearMonth.now().year}",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=19.sp)
-                                Text(ui("Jadual rasmi JANM. Tarikh sektor swasta perlu ditetapkan mengikut majikan.","Official JANM schedule. Private-sector paydays must be set according to the employer.",english),color=Muted,fontSize=12.sp)
+                        Card(shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    Text("💳",fontSize=22.sp)
+                                    Spacer(Modifier.width(9.dp))
+                                    Text(ui("GAJI & KEWANGAN","PAYDAY & FINANCE",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=12.sp)
+                                }
+                                Text(ui("Tarikh gaji penjawat awam ${YearMonth.now().year}","Public service salary dates ${YearMonth.now().year}",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=21.sp,lineHeight=27.sp)
+                                Text(ui("Jadual rasmi JANM. Tarikh gaji sektor swasta perlu ditetapkan mengikut majikan.","Official JANM schedule. Private-sector paydays should be set according to the employer.",english),color=Muted,fontSize=13.sp,lineHeight=20.sp)
                                 val payments = salaryData?.optJSONArray("payments") ?: JSONArray()
                                 if (payments.length() == 0) Text(ui("Jadual rasmi bagi tahun ini belum tersedia. Data akan dikemas kini apabila sumber JANM diterbitkan.","The official schedule for this year is not available yet. Data will update when JANM publishes it.",english),color=Muted,fontSize=12.sp)
                                 (0 until payments.length()).forEach { i ->
                                     val item=payments.optJSONObject(i) ?: JSONObject()
-                                    Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                        Text(item.optString("month"),color=Ink,fontSize=15.sp,fontWeight=FontWeight.Medium)
-                                        Text(LocalDate.parse(item.optString("date")).format(DateTimeFormatter.ofPattern("dd MMM yyyy",locale)),color=activeTheme.accent,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                                    val paymentDate=runCatching{LocalDate.parse(item.optString("date"))}.getOrNull()
+                                    if(paymentDate!=null) {
+                                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(activeTheme.canvas.copy(alpha=0.72f)).padding(horizontal=13.dp,vertical=13.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                            Text(if(english) paymentDate.month.getDisplayName(TextStyle.FULL,Locale.ENGLISH) else paymentDate.month.getDisplayName(TextStyle.FULL,Locale("ms","MY")).replaceFirstChar{it.uppercase(Locale("ms","MY"))},color=Ink,fontSize=14.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
+                                            Text(paymentDate.format(DateTimeFormatter.ofPattern(if(english) "dd MMM yyyy" else "dd MMM yyyy",locale)),color=activeTheme.accent,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                                        }
                                     }
                                 }
-                                Divider()
-                                Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
+                                HorizontalDivider(color=Muted.copy(alpha=0.25f))
+                                Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
                                 Text(ui("Tetapkan hari pembayaran biasa (1 hingga 31).","Set your usual payday (1 to 31).",english),color=Muted,fontSize=12.sp)
                                 val customDay = salaryDay.toIntOrNull()?.takeIf { it in 1..31 }
                                 if (customDay != null) Text(ui("Hari gaji pilihan: $customDay haribulan setiap bulan.","Selected payday: day $customDay of each month.",english),color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                                OutlinedTextField(value=salaryDay,onValueChange={salaryDay=it.filter(Char::isDigit).take(2)},label={Text(ui("Hari dalam bulan","Day of month",english))},singleLine=true)
+                                OutlinedTextField(value=salaryDay,onValueChange={salaryDay=it.filter(Char::isDigit).take(2)},label={Text(ui("Hari dalam bulan","Day of month",english))},singleLine=true,modifier=Modifier.fillMaxWidth())
                                 Button(onClick={salaryDay.toIntOrNull()?.takeIf{it in 1..31}?.let{context.getSharedPreferences("calendar",0).edit().putInt("private_salary_day",it).apply()}},modifier=Modifier.fillMaxWidth()) { Text(ui("Simpan tarikh gaji sendiri","Save custom payday",english)) }
-                                Text(ui("Sumber jadual penjawat awam: JANM. Data disegerakkan automatik apabila fail tahun berkenaan diterbitkan.","Public service salary source: JANM. Data syncs automatically when the relevant yearly file is published.",english),color=Muted,fontSize=10.sp)
-                                Divider()
-
+                                Text(ui("Sumber jadual penjawat awam: JANM. Data disegerakkan automatik apabila fail tahun berkenaan diterbitkan.","Public service salary source: JANM. Data syncs automatically when the relevant yearly file is published.",english),color=Muted,fontSize=11.sp,lineHeight=17.sp)
                             }
                         }
                     }
@@ -858,7 +863,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                         section("Tema & Bahasa","Tema & Bahasa","Bahasa Melayu, English dan tema visual.") {
                             Row(verticalAlignment=Alignment.CenterVertically) {
-                                Text(if(english) "English" else "Bahasa Melayu",color=Teal,modifier=Modifier.weight(1f))
+                                Text(ui("Bahasa Melayu","English",english),color=activeTheme.accent,fontWeight=FontWeight.SemiBold,modifier=Modifier.weight(1f))
                                 TextButton(onClick={english=false;context.getSharedPreferences("calendar",0).edit().putBoolean("english",false).apply()}){Text("BM")}
                                 TextButton(onClick={english=true;context.getSharedPreferences("calendar",0).edit().putBoolean("english",true).apply()}){Text("EN")}
                             }
@@ -868,8 +873,8 @@ private fun KalendarMalaysiaApp(context: Context) {
                                         Card(modifier=Modifier.weight(1f).clickable { themeId=option.id;context.getSharedPreferences("calendar",0).edit().putString("theme_id",option.id).apply() },shape=RoundedCornerShape(12.dp),border=if(themeId==option.id) androidx.compose.foundation.BorderStroke(2.dp,option.accent) else null,colors=CardDefaults.cardColors(containerColor=option.surface)) {
                                             Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                                 Box(Modifier.fillMaxWidth().height(8.dp).background(option.accent,RoundedCornerShape(5.dp)))
-                                                Text(option.name,color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
-                                                Text(if(themeId==option.id) ui("Dipilih","Selected",english) else ui("Pilih tema","Choose theme",english),color=option.accent,fontSize=10.sp)
+                                                Text(option.name,color=if(option.id=="malam") Color.White else Ink,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                                                Text(if(themeId==option.id) ui("Dipilih","Selected",english) else ui("Pilih tema","Choose theme",english),color=if(option.id=="malam") option.gold else option.accent,fontSize=10.sp,fontWeight=FontWeight.Medium)
                                             }
                                         }
                                     }
