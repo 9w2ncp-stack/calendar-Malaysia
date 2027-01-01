@@ -95,7 +95,31 @@ data class CalendarEvent(val id: Long, val date: String, val title: String, val 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { KalendarMalaysiaApp(this) }
+        CrashDiagnostics.install(applicationContext)
+        val previousCrash = CrashDiagnostics.read(applicationContext)
+        if (previousCrash != null) {
+            setContent { CrashDiagnosticsScreen(previousCrash) { CrashDiagnostics.clear(applicationContext); recreate() } }
+        } else {
+            setContent { KalendarMalaysiaApp(this) }
+        }
+    }
+}
+
+@Composable
+private fun CrashDiagnosticsScreen(report: String, onClear: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize().background(Canvas).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Laporan ralat Kalendar Malaysia", color = MalaysiaBlue, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("Aplikasi mengesan ia tertutup secara tidak dijangka pada sesi sebelumnya. Salin laporan ini dan hantarkan untuk mengenal pasti puncanya.", color = Ink)
+        Button(onClick = {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Kalendar Malaysia crash report", report))
+        }, modifier = Modifier.fillMaxWidth()) { Text("Salin laporan ralat") }
+        OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text("Padam laporan dan cuba buka aplikasi") }
+        Text(report, color = Ink, fontSize = 11.sp)
     }
 }
 
