@@ -72,16 +72,16 @@ private val malaysiaThemes = listOf(
 )
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun prayerAreaName(zone: String): String = when (zone.uppercase()) {
-    "SGR01", "SGR02", "SGR03", "SGR-SPG", "SGR-PTG", "SGR-GMK", "SGR-HLG", "SGR-HUS", "SGR-SBN", "SGR-KSG", "SGR-KLG", "SGR-KLT" -> when (zone.uppercase()) {
-        "SGR-SPG" -> "Sepang, Selangor"
-        "SGR-PTG" -> "Petaling, Selangor"
-        "SGR-GMK" -> "Gombak, Selangor"
-        "SGR-HLG" -> "Hulu Langat, Selangor"
-        "SGR-HUS" -> "Hulu Selangor, Selangor"
-        "SGR-SBN" -> "Sabak Bernam, Selangor"
-        "SGR-KSG" -> "Kuala Selangor"
-        "SGR-KLG" -> "Klang, Selangor"
-        "SGR-KLT" -> "Kuala Langat, Selangor"
+    "SGR01", "SGR02", "SGR03", "SGR05", "SGR03", "SGR02", "SGR04", "SGR01", "SGR06", "SGR07", "SGR08", "SGR09" -> when (zone.uppercase()) {
+        "SGR05" -> "Sepang, Selangor"
+        "SGR03" -> "Petaling, Selangor"
+        "SGR02" -> "Gombak, Selangor"
+        "SGR04" -> "Hulu Langat, Selangor"
+        "SGR01" -> "Hulu Selangor, Selangor"
+        "SGR06" -> "Sabak Bernam, Selangor"
+        "SGR07" -> "Kuala Selangor"
+        "SGR08" -> "Klang, Selangor"
+        "SGR09" -> "Kuala Langat, Selangor"
         else -> "Selangor"
     }
     "WLY01" -> "Kuala Lumpur / Putrajaya"
@@ -235,7 +235,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var english by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getBoolean("english",false)) }
     var themeId by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("theme_id","jalur") ?: "jalur") }
     val activeTheme = malaysiaThemes.firstOrNull { it.id == themeId } ?: malaysiaThemes.first()
-    var prayerZone by remember { mutableStateOf(context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01") }
+    var prayerZone by remember { mutableStateOf((context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01").let { if (it == "SGR-SPG") "SGR05" else it }) }
     var prayerRows by remember { mutableStateOf(PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())) }
     var salaryDay by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()) }
     var salaryData by remember { mutableStateOf(runCatching { JSONObject(context.getSharedPreferences("calendar",0).getString("salary_data",null) ?: context.assets.open("salary_2027.json").bufferedReader().use { it.readText() }) }.getOrNull()) }
@@ -504,9 +504,15 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     "PRK06" to "Manjung, Pulau Pangkor dan kawasan berkaitan",
                                     "PRK07" to "Lenggong, Pengkalan Hulu dan Grik",
                                     "PLS01" to "Perlis",
-                                    "SGR01" to "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor dan Shah Alam",
-                                    "SGR02" to "Sabak Bernam dan Kuala Selangor",
-                                    "SGR03" to "Klang dan Kuala Langat",
+                                    "SGR01" to "Hulu Selangor",
+                                    "SGR02" to "Gombak",
+                                    "SGR03" to "Petaling",
+                                    "SGR04" to "Hulu Langat",
+                                    "SGR05" to "Sepang",
+                                    "SGR06" to "Sabak Bernam",
+                                    "SGR07" to "Kuala Selangor",
+                                    "SGR08" to "Klang",
+                                    "SGR09" to "Kuala Langat",
                                     "SWK01" to "Limbang dan Lawas",
                                     "SWK02" to "Miri, Niah, Bekenu dan Sibuti",
                                     "SWK03" to "Bintulu, Tatau dan Sebauh",
