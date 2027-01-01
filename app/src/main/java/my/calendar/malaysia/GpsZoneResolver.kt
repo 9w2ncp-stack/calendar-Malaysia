@@ -122,7 +122,7 @@ object GpsZoneResolver {
     }
 
     private fun extractLegacyZone(root: JSONObject): String? {
-        val valid = setOf("JHR01", "JHR02", "KDH01", "KDH02", "KTN01", "MLK01", "NGS01", "PHG01", "PNG01", "PRK01", "PRK02", "PLS01", "SGR01", "SGR02", "SGR03", "TRG01", "WLY01", "LBN01")
+        val valid = setOf("JHR01", "JHR02", "KDH01", "KDH02", "KTN01", "MLK01", "NGS01", "PHG01", "PNG01", "PRK01", "PRK02", "PLS01", "SGR01", "SGR02", "SGR03", "SGR04", "SGR05", "SGR06", "SGR07", "SGR08", "SGR09", "TRG01", "WLY01", "LBN01")
         fun find(value: Any?): String? = when (value) {
             is String -> value.takeIf { it in valid }
             is JSONObject -> value.keys().asSequence().mapNotNull { find(value.opt(it)) }.firstOrNull()
