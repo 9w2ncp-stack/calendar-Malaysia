@@ -35,6 +35,8 @@ import java.util.Locale
 
 private val Ink = Color(0xFF14243A)
 private val Teal = Color(0xFF00A99A)
+private val GroupAColor = Color(0xFFFFE2A8)
+private val GroupBColor = Color(0xFFDCEBFF)
 private val Canvas = Color(0xFFF4F7F8)
 private val Muted = Color(0xFF788694)
 private fun celebrationIcon(name: String): String = when {
@@ -51,7 +53,7 @@ private fun celebrationIcon(name: String): String = when {
     else -> "🎊"
 }
 
-private val states = listOf("Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya")
+private val states = listOf("Persekutuan","Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya")
 
 data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String)
 
@@ -83,7 +85,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selected by remember { mutableStateOf(LocalDate.now()) }
     var tab by remember { mutableIntStateOf(0) }
-    var state by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("state","Selangor") ?: "Selangor") }
+    var state by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("state","Persekutuan") ?: "Persekutuan") }
     var events by remember { mutableStateOf(loadEvents(context)) }
     var showAdd by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -96,13 +98,22 @@ private fun KalendarMalaysiaApp(context: Context) {
         val a = data?.optJSONArray("holidays") ?: JSONArray()
         (0 until a.length()).map { a.getJSONObject(it) }
     }
-    val schoolBreaks = remember(data) {
-        val group = if (state in listOf("Kedah","Kelantan","Terengganu")) "A" else "B"
-        val a = data?.optJSONObject("schoolTerms")?.optJSONObject("breaks")?.optJSONArray(group) ?: JSONArray()
-        (0 until a.length()).map { a.getJSONArray(it) }
+    val selectedGroup = if (state in listOf("Kedah","Kelantan","Terengganu")) "A" else "B"
+    val schoolBreaks = remember(data, state) {
+        val breaks = data?.optJSONObject("schoolTerms")?.optJSONObject("breaks") ?: JSONObject()
+        val groups = if (state == "Persekutuan") listOf("A", "B") else listOf(selectedGroup)
+        groups.flatMap { group ->
+            val a = breaks.optJSONArray(group) ?: JSONArray()
+            (0 until a.length()).map { row -> Pair(group, a.getJSONArray(row)) }
+        }
     }
-    val selectedHolidays = holidayNames.filter { it.optString("date") == dateKey }
-    val selectedBreaks = schoolBreaks.filter { dateKey >= it.optString(0) && dateKey <= it.optString(1) }
+    val selectedHolidays = holidayNames.filter { h ->
+        val scope = h.optString("scope")
+        val appliesFederally = scope.contains("Persekutuan", ignoreCase = true)
+        val appliesToChosenState = state != "Persekutuan" && scope.contains(state, ignoreCase = true)
+        h.optString("date") == dateKey && (appliesFederally || appliesToChosenState)
+    }
+    val selectedBreaks = schoolBreaks.filter { (_, period) -> dateKey >= period.optString(0) && dateKey <= period.optString(1) }
     val selectedEvents = events.filter { it.date == dateKey }
 
     MaterialTheme(colorScheme = lightColorScheme(primary=Teal,secondary=Ink,background=Canvas,surface=Color.White)) {
@@ -140,14 +151,14 @@ private fun KalendarMalaysiaApp(context: Context) {
                             TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text("Hari ini")}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
-                        CalendarGrid(month,selected,events,holidayNames){selected=it}
+                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks){selected=it}
                         Spacer(Modifier.height(8.dp))
                         Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(13.dp)) {
                                 Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
                                 if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text("Tiada acara direkodkan.",color=Muted,fontSize=12.sp)
                                 selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(h.optString("name"),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
-                                selectedBreaks.forEach { Text("🎒 "+it.optString(2),color=Ink,fontSize=13.sp) }
+                                selectedBreaks.forEach { (group, period) -> Text("🎒 Kumpulan $group • "+period.optString(2),color=if(group=="A") Color(0xFF9A5A00) else Color(0xFF245A9B),fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
                                 selectedEvents.forEach { Text("• "+it.title+(if(it.note.isBlank()) "" else " — "+it.note),color=Ink,fontSize=13.sp) }
                             }
                         }
@@ -168,6 +179,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                     else -> {
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
+                                Text("Paparan cuti",fontWeight=FontWeight.Bold,color=Ink)
+                                Text("Persekutuan (lalai)",color=Muted,fontSize=12.sp)
+                                Text("Cuti sekolah Kumpulan A dan B menggunakan warna berbeza. Pilih negeri untuk memaparkan kumpulan yang berkenaan.",color=Muted,fontSize=12.sp)
+                                Divider()
                                 Text("Negeri kalendar",fontWeight=FontWeight.Bold,color=Ink)
                                 Text(state,color=Teal)
                                 TextButton(onClick={showStates=true}){Text("Pilih negeri / Wilayah Persekutuan")}
@@ -200,8 +215,13 @@ private fun KalendarMalaysiaApp(context: Context) {
         confirmButton={TextButton(onClick={showStates=false}){Text("Tutup")}})
 }
 
+private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String): List<JSONObject> = holidays.filter { h ->
+    val scope = h.optString("scope")
+    scope.contains("Persekutuan", ignoreCase = true) || (state != "Persekutuan" && scope.contains(state, ignoreCase = true))
+}
+
 @Composable
-private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,onSelect:(LocalDate)->Unit) {
+private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,onSelect:(LocalDate)->Unit) {
     val offset=month.atDay(1).dayOfWeek.value%7
     val days=(0 until offset).map< Int,LocalDate?>{null}+(1..month.lengthOfMonth()).map{month.atDay(it)}
     Column {
@@ -211,7 +231,8 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
                 if(date!=null) {
                     val hasEvent=events.any{it.date==date.toString()}
                     val hasHoliday=holidays.any{it.optString("date")==date.toString()}
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(44.dp).background(if(date==selected)Teal else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
+                    val breakGroup=schoolBreaks.firstOrNull { (_, period) -> date.toString() >= period.optString(0) && date.toString() <= period.optString(1) }?.first
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(44.dp).background(if(date==selected)Teal else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
                         Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=15.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
                         val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
                         if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=10.sp,lineHeight=11.sp)
@@ -220,7 +241,10 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
                 }
             }}
         }
-        Row(horizontalArrangement=Arrangement.spacedBy(14.dp)){Text("● Cuti umum",color=Color(0xFFB7791F),fontSize=10.sp);Text("● Acara sendiri",color=Teal,fontSize=10.sp)}
+        Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti umum",color=Color(0xFFB7791F),fontSize=10.sp); Text("● Acara sendiri",color=Teal,fontSize=10.sp) }
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti sekolah A",color=Color(0xFF9A5A00),fontSize=10.sp); Text("● Cuti sekolah B",color=Color(0xFF245A9B),fontSize=10.sp) }
+        }
     }
 }
 @Composable
