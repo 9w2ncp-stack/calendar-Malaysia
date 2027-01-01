@@ -357,7 +357,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
             require(eventList.map { it.id }.distinct().size==eventList.size) { "Backup mengandungi ID acara pendua." }
 
-            val snapshots=names.associateWith { name -> context.getSharedPreferences(name,Context.MODE_PRIVATE).all.toMap() }
+            val snapshots=names.associateWith { name -> context.getSharedPreferences(name,Context.MODE_PRIVATE).all.mapValues { (_,value) -> value ?: error("Nilai kosong dalam tetapan: $name") } }
             val snapshotJson=JSONObject().put("savedAt",System.currentTimeMillis())
             names.forEach { name ->
                 val values=JSONObject()
