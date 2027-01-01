@@ -12,8 +12,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -176,47 +174,47 @@ private fun KalendarMalaysiaApp(context: Context) {
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal=18.dp)) {
-                Spacer(Modifier.height(18.dp))
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=12.dp)) {
+                Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("KALENDAR MALAYSIA",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-                        Text(listOf("Rancang hari anda.","Acara peribadi","Peringatan anda","Tetapan kalendar")[tab],color=Ink,fontSize=24.sp,fontWeight=FontWeight.Bold)
+                        Text(listOf("Rancang hari anda.","Acara peribadi","Peringatan anda","Tetapan kalendar")[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
                     }
                     Icon(Icons.Default.CalendarMonth,null,tint=Teal,modifier=Modifier.size(34.dp))
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(7.dp))
                 when(tab) {
                     0 -> {
                         Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Ink),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
+                            Column(Modifier.padding(horizontal=13.dp, vertical=9.dp)) {
                                 Text("HARI INI • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
-                                Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+                                Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
                                 Text("Hijri: ${hijriLabel(LocalDate.now())}",color=Color(0xFF8ADBD2),fontSize=12.sp)
                                 Text("Kalendar • Cuti • Peristiwa Malaysia",color=Color(0xFFB9C8D4),fontSize=12.sp)
                             }
                         }
-                        Row(verticalAlignment=Alignment.CenterVertically) {
+                        Row(Modifier.height(38.dp),verticalAlignment=Alignment.CenterVertically) {
                             Text(month.month.getDisplayName(TextStyle.FULL,locale).replaceFirstChar{it.uppercase(locale)}+" "+month.year,color=Ink,fontSize=19.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
                             TextButton(onClick={month=month.minusMonths(1)}){Text("‹",fontSize=24.sp)}
                             TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text("Hari ini")}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
-                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks){selected=it}
-                        Spacer(Modifier.height(8.dp))
-                        Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(13.dp)) {
+                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=220.dp){selected=it}
+                        Spacer(Modifier.height(4.dp))
+                        Card(shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(horizontal=10.dp, vertical=7.dp)) {
                                 Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
-                                Text("Hijri: ${hijriLabel(selected)}",color=Teal,fontSize=12.sp)
-                                islamicOccasion(selected)?.let { Text("🕌 $it",color=Ink,fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
+                                Text("Hijri: ${hijriLabel(selected)}",color=Teal,fontSize=10.sp)
+                                islamicOccasion(selected)?.let { Text("🕌 $it",color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
                                 if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text("Tiada acara direkodkan.",color=Muted,fontSize=12.sp)
                                 selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(h.optString("name"),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
                                 selectedBreaks.forEach { (group, period) -> Text("🎒 Kumpulan $group • "+period.optString(2),color=if(group=="A") Color(0xFF9A5A00) else Color(0xFF245A9B),fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
                                 selectedEvents.forEach { Text("• "+it.title+(if(it.note.isBlank()) "" else " — "+it.note),color=Ink,fontSize=13.sp) }
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text("Tambah acara pada tarikh dipilih") }
+                        Spacer(Modifier.height(4.dp))
+                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text("Tambah acara",fontSize=12.sp) }
                     }
                     1 -> {
                         Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text("Tambah acara")}
@@ -275,30 +273,30 @@ private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String):
 }
 
 @Composable
-private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,onSelect:(LocalDate)->Unit) {
+private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 220.dp,onSelect:(LocalDate)->Unit) {
     val offset=month.atDay(1).dayOfWeek.value%7
     val days=(0 until offset).map< Int,LocalDate?>{null}+(1..month.lengthOfMonth()).map{month.atDay(it)}
     Column {
         Row(Modifier.fillMaxWidth()){listOf("A","I","S","R","K","J","S").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)}}
-        LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.fillMaxWidth().height(350.dp),userScrollEnabled=false) {
-            gridItems(days){date->Box(Modifier.height(50.dp),contentAlignment=Alignment.Center){
+        LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.fillMaxWidth().height(gridHeight),userScrollEnabled=false) {
+            gridItems(days){date->Box(Modifier.height(gridHeight / 6),contentAlignment=Alignment.Center){
                 if(date!=null) {
                     val hasEvent=events.any{it.date==date.toString()}
                     val hasHoliday=holidays.any{it.optString("date")==date.toString()}
                     val breakGroup=schoolBreaks.firstOrNull { (_, period) -> date.toString() >= period.optString(0) && date.toString() <= period.optString(1) }?.first
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(44.dp).background(if(date==selected)Teal else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
-                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=15.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
-                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else Muted,fontSize=8.sp,lineHeight=9.sp)
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(34.dp).background(if(date==selected)Teal else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
+                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=12.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
+                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else Muted,fontSize=7.sp,lineHeight=8.sp)
                         val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
-                        if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=10.sp,lineHeight=11.sp)
-                        else if (hasEvent) Text("📌",fontSize=9.sp,lineHeight=10.sp)
+                        if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=8.sp,lineHeight=9.sp)
+                        else if (hasEvent) Text("📌",fontSize=8.sp,lineHeight=9.sp)
                     }
                 }
             }}
         }
         Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti umum",color=Color(0xFFB7791F),fontSize=10.sp); Text("● Acara sendiri",color=Teal,fontSize=10.sp) }
-            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti sekolah A",color=Color(0xFF9A5A00),fontSize=10.sp); Text("● Cuti sekolah B",color=Color(0xFF245A9B),fontSize=10.sp) }
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti umum",color=Color(0xFFB7791F),fontSize=9.sp); Text("● Acara sendiri",color=Teal,fontSize=9.sp) }
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti sekolah A",color=Color(0xFF9A5A00),fontSize=9.sp); Text("● Cuti sekolah B",color=Color(0xFF245A9B),fontSize=9.sp) }
         }
     }
 }
