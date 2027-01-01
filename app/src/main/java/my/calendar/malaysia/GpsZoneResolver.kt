@@ -3,6 +3,7 @@ package my.calendar.malaysia
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -17,6 +18,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 import kotlin.coroutines.resume
 
 object GpsZoneResolver {
@@ -27,6 +29,13 @@ object GpsZoneResolver {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val location = withTimeoutOrNull(18_000L) { currentLocation(manager) } ?: return null
         if (location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return null
+
+        // Selangor changed from three JAKIM zones to nine district-specific schedules
+        // on 1 January 2027. Resolve the administrative district first; never accept
+        // a nearby Federal Territory result as a substitute for a Selangor district.
+        val districtZone = resolveSelangorDistrict(context, location)
+        if (districtZone != null) return districtZone
+
         return withContext(Dispatchers.IO) {
             val url = URL("https://solatcal.com/api/find?lat=${location.latitude}&lon=${location.longitude}")
             val connection = (url.openConnection() as HttpURLConnection).apply {
@@ -37,7 +46,7 @@ object GpsZoneResolver {
             }
             try {
                 if (connection.responseCode !in 200..299) return@withContext null
-                extractZone(JSONObject(connection.inputStream.bufferedReader().use { it.readText() }))
+                extractLegacyZone(JSONObject(connection.inputStream.bufferedReader().use { it.readText() }))
             } catch (_: Exception) {
                 null
             } finally {
@@ -47,11 +56,43 @@ object GpsZoneResolver {
     }
 
     @Suppress("DEPRECATION")
+    private suspend fun resolveSelangorDistrict(context: Context, location: Location): String? = withContext(Dispatchers.IO) {
+        try {
+            if (!Geocoder.isPresent()) return@withContext null
+            val addresses = Geocoder(context, Locale("ms", "MY"))
+                .getFromLocation(location.latitude, location.longitude, 5).orEmpty()
+            val selangorAddress = addresses.firstOrNull {
+                (it.adminArea.orEmpty().contains("Selangor", true) ||
+                    it.adminArea.orEmpty().contains("Selangor Darul Ehsan", true)) &&
+                    it.countryCode.equals("MY", true)
+            } ?: return@withContext null
+            val district = listOf(selangorAddress.subAdminArea, selangorAddress.locality, selangorAddress.subLocality)
+                .filterNotNull().joinToString(" ").lowercase(Locale.ROOT)
+            when {
+                "sepang" in district || "desa pinggiran putra" in district || "putra perdana" in district ||
+                    "dengkil" in district || "cyberjaya" in district -> "SGR-SPG"
+                "petaling" in district || "shah alam" in district -> "SGR-PTG"
+                "gombak" in district -> "SGR-GMK"
+                "hulu langat" in district || "cheras" in district || "kajang" in district -> "SGR-HLG"
+                "hulu selangor" in district -> "SGR-HUS"
+                "sabak bernam" in district -> "SGR-SBN"
+                "kuala selangor" in district -> "SGR-KSG"
+                "klang" in district -> "SGR-KLG"
+                "kuala langat" in district -> "SGR-KLT"
+                else -> null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    @Suppress("DEPRECATION")
     private suspend fun currentLocation(manager: LocationManager): Location? {
         val providers = manager.getProviders(true)
         val recent = providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .maxByOrNull { it.time }
-        if (recent != null && System.currentTimeMillis() - recent.time < 600_000L) return recent
+            .filter { System.currentTimeMillis() - it.time in 0..600_000L }
+            .maxByOrNull { it.accuracy.takeIf { a -> a > 0f } ?: Float.MAX_VALUE }
+        if (recent != null) return recent
         return suspendCancellableCoroutine { continuation ->
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
@@ -65,8 +106,8 @@ object GpsZoneResolver {
             }
             try {
                 val provider = when {
-                    providers.contains(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
                     providers.contains(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                    providers.contains(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
                     else -> null
                 }
                 if (provider == null) continuation.resume(null)
@@ -80,13 +121,11 @@ object GpsZoneResolver {
         }
     }
 
-    private fun extractZone(root: JSONObject): String? {
+    private fun extractLegacyZone(root: JSONObject): String? {
+        val valid = setOf("JHR01", "JHR02", "KDH01", "KDH02", "KTN01", "MLK01", "NGS01", "PHG01", "PNG01", "PRK01", "PRK02", "PLS01", "SGR01", "SGR02", "SGR03", "TRG01", "WLY01", "LBN01")
         fun find(value: Any?): String? = when (value) {
-            is String -> value.takeIf { it.matches(Regex("[A-Z]{3}0[1-9]")) }
-            is JSONObject -> {
-                val keys = value.keys()
-                keys.asSequence().mapNotNull { find(value.opt(it)) }.firstOrNull()
-            }
+            is String -> value.takeIf { it in valid }
+            is JSONObject -> value.keys().asSequence().mapNotNull { find(value.opt(it)) }.firstOrNull()
             is JSONArray -> (0 until value.length()).asSequence().mapNotNull { find(value.opt(it)) }.firstOrNull()
             else -> null
         }
