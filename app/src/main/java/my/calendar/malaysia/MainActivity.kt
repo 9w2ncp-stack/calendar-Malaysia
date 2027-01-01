@@ -2,6 +2,12 @@ package my.calendar.malaysia
 
 import android.content.Context
 import android.os.Bundle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.chrono.HijrahDate
+import java.time.temporal.ChronoField
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -76,9 +82,47 @@ private fun saveEvents(context: Context, events: List<CalendarEvent>) {
     events.forEach { e -> a.put(JSONObject().put("id",e.id).put("date",e.date).put("title",e.title).put("note",e.note)) }
     context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("events",a.toString()).apply()
 }
-private fun loadHolidayData(context: Context): JSONObject? = try {
-    JSONObject(context.assets.open("calendar_2027.json").bufferedReader().use { it.readText() })
+private fun loadHolidayData(context: Context, year: Int): JSONObject? = try {
+    val prefs = context.getSharedPreferences("calendar", Context.MODE_PRIVATE)
+    prefs.getString("calendar_data_$year", null)?.let { JSONObject(it) }
+        ?: context.assets.open("calendar_$year.json").bufferedReader().use { JSONObject(it.readText()) }
 } catch (_: Exception) { null }
+
+private suspend fun refreshHolidayData(context: Context, year: Int): JSONObject? = withContext(Dispatchers.IO) {
+    try {
+        val url = URL("https://raw.githubusercontent.com/9w2ncp-stack/calendar-Malaysia/main/app/src/main/assets/calendar_$year.json")
+        val connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 7000; readTimeout = 7000 }
+        try {
+            if (connection.responseCode !in 200..299) return@withContext null
+            val json = connection.inputStream.bufferedReader().use { it.readText() }
+            val parsed = JSONObject(json)
+            if (parsed.optInt("year") != year) return@withContext null
+            context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("calendar_data_$year", json).apply()
+            parsed
+        } finally { connection.disconnect() }
+    } catch (_: Exception) { null }
+}
+
+private fun hijriLabel(date: LocalDate): String = try {
+    val h = HijrahDate.from(date)
+    val months = listOf("", "Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah")
+    "${h.get(ChronoField.DAY_OF_MONTH)} ${months[h.get(ChronoField.MONTH_OF_YEAR)]} ${h.get(ChronoField.YEAR)}H"
+} catch (_: Exception) { "Tarikh Hijri tidak tersedia" }
+
+private fun islamicOccasion(date: LocalDate): String? = try {
+    val h = HijrahDate.from(date)
+    val day = h.get(ChronoField.DAY_OF_MONTH)
+    val month = h.get(ChronoField.MONTH_OF_YEAR)
+    when {
+        month == 1 && day == 1 -> "Awal Muharam (anggaran)"
+        month == 3 && day == 12 -> "Maulidur Rasul (anggaran)"
+        month == 9 && day == 1 -> "Awal Ramadan (anggaran)"
+        month == 9 && day == 17 -> "Nuzul al-Quran (anggaran)"
+        month == 10 && day == 1 -> "Aidilfitri (anggaran)"
+        month == 12 && day == 10 -> "Aidiladha (anggaran)"
+        else -> null
+    }
+} 
 
 @Composable
 private fun KalendarMalaysiaApp(context: Context) {
@@ -92,7 +136,9 @@ private fun KalendarMalaysiaApp(context: Context) {
     var note by remember { mutableStateOf("") }
     var showStates by remember { mutableStateOf(false) }
     val locale = Locale("ms","MY")
-    val data = remember { loadHolidayData(context) }
+    var data by remember { mutableStateOf(loadHolidayData(context, YearMonth.now().year)) }
+    var dataUpdated by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true } }
     val dateKey = selected.toString()
     val holidayNames = remember(data) {
         val a = data?.optJSONArray("holidays") ?: JSONArray()
@@ -142,6 +188,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Column(Modifier.padding(16.dp)) {
                                 Text("HARI INI • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
                                 Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+                                Text("Hijri: ${hijriLabel(LocalDate.now())}",color=Color(0xFF8ADBD2),fontSize=12.sp)
                                 Text("Kalendar • Cuti • Peristiwa Malaysia",color=Color(0xFFB9C8D4),fontSize=12.sp)
                             }
                         }
@@ -156,6 +203,8 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(13.dp)) {
                                 Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
+                                Text("Hijri: ${hijriLabel(selected)}",color=Teal,fontSize=12.sp)
+                                islamicOccasion(selected)?.let { Text("🕌 $it",color=Ink,fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
                                 if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text("Tiada acara direkodkan.",color=Muted,fontSize=12.sp)
                                 selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(h.optString("name"),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
                                 selectedBreaks.forEach { (group, period) -> Text("🎒 Kumpulan $group • "+period.optString(2),color=if(group=="A") Color(0xFF9A5A00) else Color(0xFF245A9B),fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
@@ -187,8 +236,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text(state,color=Teal)
                                 TextButton(onClick={showStates=true}){Text("Pilih negeri / Wilayah Persekutuan")}
                                 Divider()
-                                Text("Data 2027",fontWeight=FontWeight.Bold,color=Ink)
-                                Text("Cuti umum dan cuti sekolah dipaparkan daripada fail data setempat. Tarikh perayaan Islam tertakluk pengisytiharan rasmi.",color=Muted,fontSize=12.sp)
+                                Text("Data kalendar ${YearMonth.now().year}",fontWeight=FontWeight.Bold,color=Ink)
+                                Text(if (dataUpdated) "Data berjaya disegerakkan daripada repositori aplikasi." else "Aplikasi cuba menyegerakkan data setiap kali dibuka. Jika internet tiada, data terakhir tersimpan digunakan.",color=Muted,fontSize=12.sp)
+                                Text("Tarikh Hijri dan peristiwa Islam ialah anggaran; tarikh rasmi Malaysia tertakluk pengisytiharan pihak berkuasa.",color=Muted,fontSize=12.sp)
                                 Divider()
                                 Text("Privasi & offline",fontWeight=FontWeight.Bold,color=Ink)
                                 Text("Acara peribadi disimpan pada telefon. Paparan kalendar asas tidak memerlukan internet.",color=Muted,fontSize=12.sp)
