@@ -69,6 +69,19 @@ private val malaysiaThemes = listOf(
     MalaysiaThemeOption("minimal", "Putih Premium", Color(0xFF245A9B), Color(0xFF173B68), Color(0xFFFFFFFF), Color(0xFFF4F6F8), Color(0xFFD6A72C))
 )
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
+private fun prayerAreaName(zone: String): String = when (zone.uppercase()) {
+    "SGR01", "SGR02", "SGR03" -> "Selangor"
+    "WLY01" -> "Kuala Lumpur / Putrajaya"
+    "PRK01", "PRK02" -> "Perak"
+    "PNG01" -> "Pulau Pinang"
+    "JHR01", "JHR02" -> "Johor"
+    "MLK01" -> "Melaka"
+    "PHG01" -> "Pahang"
+    "SBH01" -> "Sabah"
+    "SWK01" -> "Sarawak"
+    else -> "Zon $zone"
+}
+
 private fun holidayTitle(name: String, english: Boolean): String = if (!english) name else when (name) {
     "Tahun Baharu" -> "New Year’s Day"
     "Tahun Baharu Cina" -> "Chinese New Year"
@@ -233,7 +246,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             if (zone != null) {
                 prayerZone = zone
                 context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",zone).apply()
-                gpsStatus = ui("Zon GPS dikesan: $zone", "GPS zone detected: $zone", english)
+                gpsStatus = ui("Kawasan dikesan: ${prayerAreaName(zone)} • Zon $zone", "Detected area: ${prayerAreaName(zone)} • Zone $zone", english)
             } else gpsStatus = ui("Lokasi/zon tidak dapat dipastikan. Pilih zon secara manual.", "Could not confirm location/zone. Select the zone manually.", english)
             gpsBusy = false
         } else gpsStatus = ui("Kebenaran lokasi tidak diberikan. Pilihan zon manual masih tersedia.", "Location permission was not granted. Manual zone selection remains available.", english)
@@ -434,7 +447,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                         gpsBusy=true
                                         gpsStatus=ui("Mengesan lokasi dan zon solat…","Detecting location and prayer zone…",english)
                                         val zone=GpsZoneResolver.detectZone(context)
-                                        if(zone!=null){ prayerZone=zone; context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",zone).apply(); gpsStatus=ui("Zon GPS dikesan: $zone","GPS zone detected: $zone",english) }
+                                        if(zone!=null){ prayerZone=zone; context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",zone).apply(); gpsStatus=ui("Kawasan dikesan: ${prayerAreaName(zone)} • Zon $zone","Detected area: ${prayerAreaName(zone)} • Zone $zone",english) }
                                         else gpsStatus=ui("Lokasi/zon tidak dapat dipastikan. Pilih zon secara manual.","Could not confirm location/zone. Select the zone manually.",english)
                                         gpsBusy=false
                                     } else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -443,10 +456,8 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Spacer(Modifier.width(8.dp)); Text(ui("Kesan zon solat melalui GPS","Detect prayer zone with GPS",english))
                                 }
                                 Text(gpsStatus,color=Muted,fontSize=11.sp)
-                                var showZoneChoices by remember { mutableStateOf(false) }
-                                val zoneChoices = listOf("JHR01" to "Johor Bahru / Kulai", "KDH01" to "Kota Setar / Kubang Pasu", "KTN01" to "Kota Bharu", "MLK01" to "Melaka", "NGS01" to "Seremban", "PHG01" to "Kuantan", "PRK01" to "Ipoh / Perak", "PLS01" to "Perlis", "PNG01" to "Pulau Pinang", "SGR01" to "Selangor", "TRG01" to "Kuala Terengganu", "WLY01" to "Kuala Lumpur / Putrajaya", "SBH01" to "Sabah", "SWK01" to "Sarawak")
-                                OutlinedButton(onClick={showZoneChoices=true},modifier=Modifier.fillMaxWidth()) { Text(ui("Pilih kawasan / zon secara manual • $prayerZone","Choose area / zone manually • $prayerZone",english),color=activeTheme.accent) }
-                                if (showZoneChoices) AlertDialog(onDismissRequest={showZoneChoices=false},title={Text(ui("Pilih kawasan solat","Choose prayer area",english))},text={LazyColumn(Modifier.heightIn(max=360.dp)){items(zoneChoices){ (code,area) -> Text("$area  ($code)",Modifier.fillMaxWidth().clickable{prayerZone=code;context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",code).apply();showZoneChoices=false;refreshScope.launch{prayerRows=PrayerTimesRepository.refresh(context,code,YearMonth.now())}}.padding(12.dp),color=Ink)}}},confirmButton={TextButton(onClick={showZoneChoices=false}){Text(ui("Tutup","Close",english))}})
+                                OutlinedTextField(value=prayerZone,onValueChange={ prayerZone=it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(5); context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",prayerZone).apply() },label={Text(ui("Kod zon manual (contoh SGR01)","Manual zone code (e.g. SGR01)",english))},singleLine=true,modifier=Modifier.fillMaxWidth())
+                                Button(onClick={refreshScope.launch{prayerRows=PrayerTimesRepository.refresh(context,prayerZone,YearMonth.now())}},modifier=Modifier.fillMaxWidth()) { Text(ui("Gunakan zon manual","Apply manual zone",english)) }
                                 Spacer(Modifier.height(8.dp))
                                 val todayPrayer = PrayerTimesRepository.today(prayerRows, LocalDate.now())
                                 if (todayPrayer == null) Text(ui("Waktu solat belum diterima. Semak internet dan kod zon. Data cache digunakan jika tersedia.","Prayer times are unavailable. Check internet and zone code. Cached data is used when available.",english),color=Muted)
