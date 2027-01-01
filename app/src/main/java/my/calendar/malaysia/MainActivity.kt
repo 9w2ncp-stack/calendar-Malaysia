@@ -276,6 +276,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var prayerRows by remember { mutableStateOf(PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())) }
     var salaryDay by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()) }
     var salaryData by remember { mutableStateOf(loadSalaryData(context, YearMonth.now().year)) }
+    var officialSchedules by remember { mutableStateOf(OfficialSchedulesRepository.cached(context)) }
     LaunchedEffect(prayerZone) {
         prayerRows = PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())
         prayerRows = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
@@ -313,6 +314,7 @@ private fun KalendarMalaysiaApp(context: Context) {
         refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true }
         refreshSalaryData(context, YearMonth.now().year)?.let { salaryData = it }
         prayerRows = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
+        officialSchedules = OfficialSchedulesRepository.refresh(context)
     }
     val dateKey = selected.toString()
     val holidayNames = remember(data) {
@@ -652,19 +654,33 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 val calendarStamp = prefs.getLong("calendar_updated_${month.year}",0L)
                                 val salaryStamp = prefs.getLong("salary_updated_${YearMonth.now().year}",0L)
                                 val prayerStamp = context.getSharedPreferences("calendar_prayer",0).getLong("updated_${prayerZone}_${YearMonth.now()}",0L)
-                                @Composable fun sourceLine(name:String,stamp:Long,detail:String) {
+                                @Composable fun sourceLine(name:String,stamp:Long,detail:String,status:String?=null) {
                                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(name,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
                                             Text(detail,color=Color(0xFFD5E6F5),fontSize=10.sp)
+                                            if(status!=null) Text(status,color=Color(0xFFFFD76A),fontSize=10.sp)
                                         }
                                         Text(if(stamp>0) java.text.SimpleDateFormat("dd/MM HH:mm",Locale.getDefault()).format(java.util.Date(stamp)) else ui("Cache / belum sync","Cache / not synced",english),color=Color(0xFFFFD76A),fontSize=10.sp,fontWeight=FontWeight.Bold)
                                     }
                                 }
-                                sourceLine(ui("Cuti umum & cuti sekolah","Public & school holidays",english),calendarStamp,"calendar_${month.year}.json")
-                                sourceLine(ui("Gaji penjawat awam","Public-service salary",english),salaryStamp,"salary_${YearMonth.now().year}.json • JANM")
+                                sourceLine(ui("Cuti umum & cuti sekolah","Public & school holidays",english),calendarStamp,"Kalendar rasmi kerajaan / KPM")
+                                sourceLine(ui("Gaji penjawat awam","Public-service salary",english),salaryStamp,"JANM • Pembayaran gaji")
+                                sourceLine(ui("Pencen pesara kerajaan","Government pension",english),officialSchedules.pensionUpdatedAt,"KWAP • Jadual pembayaran pencen",if(officialSchedules.pensionPayments.size==12) ui("12 tarikh 2027 berjaya disahkan","12 dates for 2027 verified",english) else ui("Jadual belum dapat dimuat turun; cache digunakan","Schedule unavailable; using cache",english))
+                                sourceLine(ui("Cukai pendapatan","Income tax",english),officialSchedules.taxCheckedAt,"HASiL • Program Memfail Borang Nyata 2027",if(officialSchedules.taxPublished) ui("Jadual 2027 diterbitkan","2027 schedule published",english) else ui("Jadual 2027 belum diterbitkan oleh HASiL","2027 schedule not yet published by HASiL",english))
                                 sourceLine(ui("Waktu solat JAKIM","JAKIM prayer times",english),prayerStamp,"e-Solat • $prayerZone")
-                                Text(ui("SOCSO, cukai pendapatan dan jadual peperiksaan SPM belum mempunyai suapan rasmi yang disambungkan dalam versi ini. Maklumat tersebut tidak akan dipaparkan sebagai data langsung sehingga sumber sah disediakan.","SOCSO, income tax and SPM exam schedules do not yet have connected official feeds in this version. They will not be shown as live data until verified sources are available.",english),color=Color(0xFFFFE0A0),fontSize=10.sp)
+                                Text(ui("Hujung minggu panjang dikira secara automatik daripada cuti umum negeri dan hujung minggu. PERKESO dan jadual peperiksaan SPM dikeluarkan kerana tiada jadual tahunan rasmi yang boleh disegerakkan dengan yakin buat masa ini.","Long weekends are calculated automatically from state public holidays and weekends. SOCSO and SPM exam schedules are omitted because reliable official annual schedules are not currently available for automatic sync.",english),color=Color(0xFFFFE0A0),fontSize=10.sp)
+                                if(officialSchedules.pensionPayments.isNotEmpty()) {
+                                    Divider(color=Color.White.copy(alpha=0.25f))
+                                    Text(ui("Jadual pencen 2027","Pension schedule 2027",english),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
+                                    officialSchedules.pensionPayments.forEach { payment ->
+                                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                                            Text(payment.month,color=Color(0xFFD5E6F5),fontSize=11.sp)
+                                            Text(payment.date,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=11.sp)
+                                        }
+                                    }
+                                }
+                                Text("Sumber rasmi: kwap.gov.my • hasil.gov.my • anm.gov.my • moe.gov.my • e-solat.gov.my",color=Color(0xFFD5E6F5),fontSize=9.sp)
                             }
                         }
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
