@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -789,7 +790,24 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text(ui("Sumber jadual penjawat awam: JANM. Data disegerakkan automatik apabila fail tahun berkenaan diterbitkan.","Public service salary source: JANM. Data syncs automatically when the relevant yearly file is published.",english),color=Muted,fontSize=10.sp)
                                 Divider()
                                 Text(ui("PERKESO / SOCSO","PERKESO / SOCSO",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
-                                Text(ui("Modul PERKESO akan memaparkan maklumat perlindungan dan pautan sumber rasmi. Tiada tarikh bayaran bulanan dipaparkan kerana PERKESO bukan jadual gaji bulanan tetap seperti JANM.","The PERKESO module will show protection information and official source links. No monthly payment date is displayed because PERKESO does not use a fixed monthly payday schedule like JANM.",english),color=Muted,fontSize=12.sp)
+                                Text(ui("PERLINDUNGAN KESELAMATAN SOSIAL","SOCIAL SECURITY PROTECTION",english),fontWeight=FontWeight.Bold,color=activeTheme.accent,fontSize=12.sp)
+                                Text(ui("PERKESO menyediakan perlindungan dan faedah kepada pekerja yang layak. Kelayakan sebenar tertakluk kepada kategori pekerjaan, caruman dan syarat skim.","PERKESO provides protection and benefits to eligible workers. Actual eligibility depends on employment category, contributions and scheme conditions.",english),color=Muted,fontSize=12.sp)
+                                Spacer(Modifier.height(4.dp))
+                                Text(ui("1. LINDUNG PEKERJA","1. EMPLOYEE PROTECTION"),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
+                                Text(ui("• Bencana pekerjaan: kemalangan semasa bekerja, perjalanan berkaitan kerja dan penyakit khidmat.\n• Skim Keilatan: perlindungan bagi keilatan atau kematian akibat sebab yang tidak berkaitan pekerjaan.","• Employment injury: workplace accidents, work-related commuting accidents and occupational diseases.\n• Invalidity Scheme: protection for invalidity or death unrelated to employment.",english),color=Muted,fontSize=12.sp)
+                                Text(ui("2. LINDUNG KERJAYA (SIP)","2. EMPLOYMENT INSURANCE (EIS)"),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
+                                Text(ui("Bantuan penggantian pendapatan dan sokongan mencari pekerjaan bagi orang berinsurans yang kehilangan pekerjaan dan memenuhi syarat.","Income replacement and job-search support for insured persons who lose employment and meet the eligibility conditions.",english),color=Muted,fontSize=12.sp)
+                                Text(ui("3. LINDUNG 24 JAM","3. 24-HOUR PROTECTION"),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
+                                Text(ui("Perlindungan kemalangan bukan bencana kerja untuk pekerja yang layak. Semak tarikh kuat kuasa dan syarat terkini di portal rasmi.","Non-employment accident protection for eligible workers. Check the effective date and current conditions on the official portal.",english),color=Muted,fontSize=12.sp)
+                                Text(ui("4. CARUMAN & KELAYAKAN","4. CONTRIBUTIONS & ELIGIBILITY"),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
+                                Text(ui("Kadar caruman bergantung pada skim, gaji dan kategori pekerja. Semak jadual rasmi PERKESO; aplikasi ini tidak mengira atau mengesahkan kelayakan tuntutan.","Contribution rates depend on scheme, salary and worker category. Check PERKESO's official schedule; this app does not calculate or verify claim eligibility.",english),color=Muted,fontSize=12.sp)
+                                val perkesoLinks = LocalUriHandler.current
+                                Text(ui("PAUTAN RASMI PERKESO","OFFICIAL PERKESO LINKS"),fontWeight=FontWeight.Bold,color=Ink,fontSize=13.sp)
+                                TextButton(onClick={perkesoLinks.openUri("https://www.perkeso.gov.my/")}) { Text(ui("Laman utama PERKESO","PERKESO official website")) }
+                                TextButton(onClick={perkesoLinks.openUri("https://perkeso.gov.my/perkhidmatan-kami/perlindungan/insurans-pekerjaan.html")}) { Text(ui("SIP / LINDUNG KERJAYA","EIS / LINDUNG KERJAYA")) }
+                                TextButton(onClick={perkesoLinks.openUri("https://perkeso.gov.my/perkhidmatan-kami/majikan-pekerja/caruman")}) { Text(ui("Kadar dan jadual caruman","Contribution rates and schedule")) }
+                                TextButton(onClick={perkesoLinks.openUri("https://www.perkeso.gov.my/perkhidmatan-kami/perlindungan/skim-keilatan.html.html")}) { Text(ui("Skim Keilatan","Invalidity Scheme")) }
+                                Text(ui("Nota: PERKESO bukan jadual gaji bulanan tetap seperti JANM. Tarikh bayaran faedah bergantung pada jenis tuntutan dan proses kelulusan; tiada tarikh bulanan tetap dipaparkan di sini.","Note: PERKESO is not a fixed monthly payday schedule like JANM. Benefit payment dates depend on claim type and approval process; no fixed monthly date is shown here.",english),color=Muted,fontSize=11.sp)
                             }
                         }
                     }
