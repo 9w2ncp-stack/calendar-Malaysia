@@ -19,6 +19,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,6 +56,16 @@ private val MalaysiaSurface = Color(0xFFFFFCF5)
 private val Muted = Color(0xFF687887)
 private val MalaysiaBlue = Color(0xFF073B78)
 private val MalaysiaGold = Color(0xFFFFC928)
+
+private data class MalaysiaThemeOption(val id: String, val name: String, val accent: Color, val blue: Color, val surface: Color, val canvas: Color, val gold: Color)
+private val malaysiaThemes = listOf(
+    MalaysiaThemeOption("jalur", "Jalur Gemilang", Color(0xFFB21F2D), Color(0xFF073B78), Color(0xFFFFFCF5), Color(0xFFF5F7FA), Color(0xFFFFC928)),
+    MalaysiaThemeOption("songket", "Songket Diraja", Color(0xFF8A6425), Color(0xFF173B35), Color(0xFFFFF8E8), Color(0xFFF2EBDD), Color(0xFFD9B45B)),
+    MalaysiaThemeOption("bunga", "Bunga Raya", Color(0xFFB21F55), Color(0xFF173B68), Color(0xFFFFF7FA), Color(0xFFF7EEF2), Color(0xFFFFC857)),
+    MalaysiaThemeOption("tropika", "Tropika Malaysia", Color(0xFF087F6B), Color(0xFF075985), Color(0xFFF2FCF8), Color(0xFFEAF4F1), Color(0xFFFFC928)),
+    MalaysiaThemeOption("malam", "Malam Merdeka", Color(0xFFFFC928), Color(0xFF102A43), Color(0xFF18344F), Color(0xFF10243A), Color(0xFFFFC928)),
+    MalaysiaThemeOption("minimal", "Putih Premium", Color(0xFF245A9B), Color(0xFF173B68), Color(0xFFFFFFFF), Color(0xFFF4F6F8), Color(0xFFD6A72C))
+)
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun holidayTitle(name: String, english: Boolean): String = if (!english) name else when (name) {
     "Tahun Baharu" -> "New Year’s Day"
@@ -192,6 +203,8 @@ private fun KalendarMalaysiaApp(context: Context) {
     var note by remember { mutableStateOf("") }
     var showStates by remember { mutableStateOf(false) }
     var english by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getBoolean("english",false)) }
+    var themeId by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("theme_id","jalur") ?: "jalur") }
+    val activeTheme = malaysiaThemes.firstOrNull { it.id == themeId } ?: malaysiaThemes.first()
     var prayerZone by remember { mutableStateOf(context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01") }
     var prayerRows by remember { mutableStateOf(PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())) }
     var salaryDay by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()) }
@@ -264,22 +277,22 @@ private fun KalendarMalaysiaApp(context: Context) {
     val selectedBreaks = schoolBreaks.filter { (_, period) -> dateKey >= period.optString(0) && dateKey <= period.optString(1) }
     val selectedEvents = events.filter { it.date == dateKey }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary=Teal, onPrimary=Color.White, secondary=MalaysiaBlue, onSecondary=Color.White, tertiary=MalaysiaGold, background=Canvas, surface=MalaysiaSurface, onSurface=Ink)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary=activeTheme.accent, onPrimary=if(themeId=="malam") Ink else Color.White, secondary=activeTheme.blue, onSecondary=Color.White, tertiary=activeTheme.gold, background=activeTheme.canvas, surface=activeTheme.surface, onSurface=Ink)) {
         Scaffold(containerColor=Canvas, bottomBar={
-            NavigationBar(containerColor=Color.White) {
-                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Peringatan","Reminders",english),ui("Waktu Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
+            NavigationBar(containerColor=activeTheme.surface) {
+                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Ingat","Reminders",english),ui("Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
                     NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
                         Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.AccessTime,Icons.Default.Payments,Icons.Default.Settings)[i],null)
-                    },label={Text(label,fontSize=10.sp)})
+                    },label={Text(label,fontSize=9.sp,maxLines=1,softWrap=false,letterSpacing=(-0.25).sp)})
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=12.dp)) {
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=12.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment=Alignment.CenterVertically) { Text("🇲🇾",fontSize=17.sp); Spacer(Modifier.width(5.dp)); Text("KALENDAR MALAYSIA",color=MalaysiaBlue,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.5.sp) }
-                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
+                        Row(verticalAlignment=Alignment.CenterVertically) { Text("🇲🇾",fontSize=19.sp); Spacer(Modifier.width(5.dp)); Text("KALENDAR MALAYSIA",color=activeTheme.blue,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.5.sp) }
+                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)
                     }
                     IconButton(onClick={
                         if (!refreshRunning) refreshScope.launch {
@@ -328,7 +341,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Spacer(Modifier.height(7.dp))
                 when(tab) {
                     0 -> {
-                        Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=MalaysiaBlue),modifier=Modifier.fillMaxWidth()) {
+                        Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=13.dp, vertical=9.dp)) {
                                 Text(ui("HARI INI","TODAY",english)+" • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
                                 Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
@@ -455,7 +468,34 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Divider()
                                 Text(ui("Privasi & offline","Privacy & offline",english),fontWeight=FontWeight.Bold,color=Ink)
                                 Text(ui("Acara peribadi disimpan pada telefon. Paparan kalendar asas tidak memerlukan internet.","Personal events are stored on this phone. Basic calendar viewing works offline.",english),color=Muted,fontSize=12.sp)
-                                Text("Versi 1.0.0 • Kalendar Malaysia",color=Teal,fontSize=12.sp)
+                                Text(ui("Tema Malaysia","Malaysia themes",english),fontWeight=FontWeight.Bold,color=Ink)
+                                Text(ui("Pilih gaya warna dan identiti visual pilihan anda. Tema akan disimpan pada telefon.","Choose your preferred colours and visual identity. Your theme is saved on this phone.",english),color=Muted,fontSize=11.sp)
+                                Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    malaysiaThemes.chunked(2).forEach { pair ->
+                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                                            pair.forEach { option ->
+                                                Card(
+                                                    modifier=Modifier.weight(1f).clickable { themeId=option.id; context.getSharedPreferences("calendar",0).edit().putString("theme_id",option.id).apply() },
+                                                    shape=RoundedCornerShape(12.dp),
+                                                    border=if(themeId==option.id) androidx.compose.foundation.BorderStroke(2.dp,option.accent) else null,
+                                                    colors=CardDefaults.cardColors(containerColor=option.surface)
+                                                ) {
+                                                    Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                                        Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                                                            Box(Modifier.weight(1f).height(8.dp).background(option.accent,RoundedCornerShape(5.dp)))
+                                                            Box(Modifier.weight(1f).height(8.dp).background(option.blue,RoundedCornerShape(5.dp)))
+                                                            Box(Modifier.weight(1f).height(8.dp).background(option.gold,RoundedCornerShape(5.dp)))
+                                                        }
+                                                        Text(option.name,color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
+                                                        Text(if(themeId==option.id) ui("✓ Dipilih","✓ Selected",english) else ui("Pilih tema","Choose theme",english),color=option.accent,fontSize=10.sp)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Text(ui("Motif Malaysia: Jalur Gemilang • Songket • Bunga Raya","Malaysia motifs: Jalur Gemilang • Songket • Hibiscus",english),color=activeTheme.accent,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                                Text("Versi 1.0.0 • Kalendar Malaysia",color=activeTheme.accent,fontSize=12.sp)
                             }
                         }
                     }
