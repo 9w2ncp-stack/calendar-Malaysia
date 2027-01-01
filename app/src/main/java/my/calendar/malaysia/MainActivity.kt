@@ -3,6 +3,7 @@ package my.calendar.malaysia
 import android.content.Context
 import android.os.Bundle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -169,6 +170,10 @@ private fun KalendarMalaysiaApp(context: Context) {
     val locale = if (english) Locale.UK else Locale("ms","MY")
     var data by remember { mutableStateOf(loadHolidayData(context, YearMonth.now().year)) }
     var dataUpdated by remember { mutableStateOf(false) }
+    var refreshRunning by remember { mutableStateOf(false) }
+    var refreshStatus by remember { mutableStateOf("Kemas kini automatik semasa aplikasi dibuka.") }
+    var lastRefresh by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("last_manual_refresh", "") ?: "") }
+    val refreshScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true }
         withContext(Dispatchers.IO) {
@@ -227,8 +232,50 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Text("KALENDAR MALAYSIA",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
                         Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
                     }
-                    Icon(Icons.Default.CalendarMonth,null,tint=Teal,modifier=Modifier.size(34.dp))
+                    IconButton(onClick={
+                        if (!refreshRunning) refreshScope.launch {
+                            refreshRunning = true
+                            refreshStatus = ui("Sedang mengemas kini sumber data…","Updating data sources…",english)
+                            val year = month.year
+                            val holidayResult = refreshHolidayData(context, year)
+                            if (holidayResult != null) data = holidayResult
+                            val prayerResult = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
+                            prayerRows = prayerResult
+                            val salaryResult = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    val url = URL("https://raw.githubusercontent.com/9w2ncp-stack/calendar-Malaysia/main/app/src/main/assets/salary_2027.json")
+                                    val connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout=10000; readTimeout=10000 }
+                                    try {
+                                        if (connection.responseCode !in 200..299) null
+                                        else connection.inputStream.bufferedReader().use { it.readText() }.let { body ->
+                                            val parsed = JSONObject(body)
+                                            if (parsed.optInt("year") >= 2027 && parsed.optJSONArray("payments") != null) {
+                                                context.getSharedPreferences("calendar",0).edit().putString("salary_data",body).apply()
+                                                parsed
+                                            } else null
+                                        }
+                                    } finally { connection.disconnect() }
+                                }.getOrNull()
+                            }
+                            if (salaryResult != null) salaryData = salaryResult
+                            val holidayOk = holidayResult != null
+                            val prayerOk = prayerResult.isNotEmpty()
+                            val salaryOk = salaryResult != null
+                            val successful = listOf(holidayOk,prayerOk,salaryOk).count { it }
+                            val status = ui("Kemas kini selesai: $successful/3 sumber berjaya. Hijri dipaparkan melalui pengiraan kalendar peranti; tarikh rasmi Islam tertakluk pengisytiharan Malaysia.", "Update complete: $successful/3 sources succeeded. Hijri dates are calculated by the device calendar; official Malaysian Islamic dates remain subject to announcement.", english)
+                            refreshStatus = status
+                            dataUpdated = holidayOk
+                            lastRefresh = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm",Locale.getDefault()).format(java.util.Date())
+                            context.getSharedPreferences("calendar",0).edit().putString("last_manual_refresh",lastRefresh).apply()
+                            refreshRunning = false
+                        }
+                    }, enabled=!refreshRunning) {
+                        if (refreshRunning) CircularProgressIndicator(modifier=Modifier.size(25.dp),strokeWidth=2.dp)
+                        else Icon(Icons.Default.Sync,null,tint=Teal,modifier=Modifier.size(30.dp))
+                    }
                 }
+                Text(refreshStatus,color=Muted,fontSize=10.sp,modifier=Modifier.fillMaxWidth().padding(bottom=2.dp))
+                if (lastRefresh.isNotBlank()) Text(ui("Kemas kini terakhir: ","Last updated: ",english)+lastRefresh,color=Muted,fontSize=9.sp)
                 Spacer(Modifier.height(7.dp))
                 when(tab) {
                     0 -> {
@@ -327,7 +374,8 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 TextButton(onClick={showStates=true}){Text(ui("Pilih negeri / Wilayah Persekutuan","Choose state / Federal Territory",english))}
                                 Divider()
                                 Text("Data kalendar ${YearMonth.now().year}",fontWeight=FontWeight.Bold,color=Ink)
-                                Text(if (dataUpdated) ui("Data berjaya disegerakkan daripada repositori aplikasi.","Data synced successfully from the app repository.",english) else ui("Aplikasi cuba menyegerakkan data setiap kali dibuka. Jika internet tiada, data terakhir tersimpan digunakan.","The app checks for updates whenever it opens. If offline, the last saved data is used.",english),color=Muted,fontSize=12.sp)
+                                Text(if (dataUpdated) ui("Data cuti berjaya disegerakkan daripada repositori aplikasi.","Holiday data synced successfully from the app repository.",english) else ui("Tekan ikon kemas kini di bahagian atas untuk cuba mendapatkan data terkini. Jika offline, data cache digunakan.","Tap the update icon above to fetch the latest data. Cached data is used offline.",english),color=Muted,fontSize=12.sp)
+                                Text(ui("Sumber: cuti & cuti sekolah daripada fail kalendar aplikasi; waktu solat daripada e-Solat JAKIM; gaji daripada fail jadual JANM. Kalendar Hijri asas dikira pada peranti dan bukan suapan rasmi langsung.","Sources: holidays and school breaks from the app calendar file; prayer times from JAKIM e-Solat; salary dates from the JANM schedule file. Basic Hijri calendar is calculated on-device, not a live official feed.",english),color=Muted,fontSize=10.sp)
                                 Text(ui("Tarikh Hijri dan peristiwa Islam ialah anggaran; tarikh rasmi Malaysia tertakluk pengisytiharan pihak berkuasa.","Hijri dates and Islamic events are estimates; official Malaysian dates depend on authority announcements.",english),color=Muted,fontSize=12.sp)
                                 Divider()
                                 Text(ui("Bahasa aplikasi","App language",english),fontWeight=FontWeight.Bold,color=Ink)
