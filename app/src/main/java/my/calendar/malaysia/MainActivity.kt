@@ -158,6 +158,14 @@ private fun KalendarMalaysiaApp(context: Context) {
     var note by remember { mutableStateOf("") }
     var showStates by remember { mutableStateOf(false) }
     var english by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getBoolean("english",false)) }
+    var prayerZone by remember { mutableStateOf(context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01") }
+    var prayerRows by remember { mutableStateOf(PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())) }
+    var salaryDay by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()) }
+    var salaryData by remember { mutableStateOf(runCatching { JSONObject(context.assets.open("salary_2027.json").bufferedReader().use { it.readText() }) }.getOrNull()) }
+    LaunchedEffect(prayerZone) {
+        prayerRows = PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())
+        prayerRows = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
+    }
     val locale = if (english) Locale.UK else Locale("ms","MY")
     var data by remember { mutableStateOf(loadHolidayData(context, YearMonth.now().year)) }
     var dataUpdated by remember { mutableStateOf(false) }
@@ -188,9 +196,9 @@ private fun KalendarMalaysiaApp(context: Context) {
     MaterialTheme(colorScheme = lightColorScheme(primary=Teal,secondary=Ink,background=Canvas,surface=Color.White)) {
         Scaffold(containerColor=Canvas, bottomBar={
             NavigationBar(containerColor=Color.White) {
-                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Peringatan","Reminders",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
+                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Peringatan","Reminders",english),ui("Waktu Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
                     NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
-                        Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.Settings)[i],null)
+                        Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.Mosque,Icons.Default.AccountBalanceWallet,Icons.Default.Settings)[i],null)
                     },label={Text(label,fontSize=10.sp)})
                 }
             }
@@ -200,7 +208,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("KALENDAR MALAYSIA",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
+                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
                     }
                     Icon(Icons.Default.CalendarMonth,null,tint=Teal,modifier=Modifier.size(34.dp))
                 }
@@ -247,6 +255,48 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Text(ui("Peringatan acara","Event reminders",english),color=Ink,fontWeight=FontWeight.Bold)
                         Text("Acara yang disimpan dipaparkan di sini. Peringatan notifikasi berjadual akan diaktifkan selepas modul alarm dan kebenaran Android diuji.",color=Muted)
                         events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
+                    }
+                    3 -> {
+                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(ui("Waktu solat Malaysia","Malaysia prayer times",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
+                                Text(ui("Data bersumberkan jadual e-Solat JAKIM. Pilih zon rasmi kawasan anda.","Data sourced from JAKIM e-Solat. Select your official local zone.",english),color=Muted,fontSize=12.sp)
+                                OutlinedTextField(value=prayerZone,onValueChange={ prayerZone=it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(5); context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",prayerZone).apply() },label={Text(ui("Kod zon (contoh SGR01)","Zone code (e.g. SGR01)",english))},singleLine=true)
+                                Spacer(Modifier.height(8.dp))
+                                val todayPrayer = PrayerTimesRepository.today(prayerRows, LocalDate.now())
+                                if (todayPrayer == null) Text(ui("Waktu solat belum diterima. Semak internet dan kod zon. Data cache digunakan jika tersedia.","Prayer times are unavailable. Check internet and zone code. Cached data is used when available.",english),color=Muted)
+                                else {
+                                    Text(ui("Tarikh: ","Date: ")+todayPrayer.date,color=Teal,fontWeight=FontWeight.SemiBold)
+                                    listOf(ui("Imsak","Imsak",english) to todayPrayer.imsak,ui("Subuh","Fajr",english) to todayPrayer.fajr,ui("Syuruk","Sunrise",english) to todayPrayer.syuruk,ui("Zohor","Dhuhr",english) to todayPrayer.dhuhr,ui("Asar","Asr",english) to todayPrayer.asr,ui("Maghrib","Maghrib",english) to todayPrayer.maghrib,ui("Isyak","Isha",english) to todayPrayer.isha).forEach { (name,time) ->
+                                        Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween) { Text(name,color=Ink); Text(time.ifBlank{"—"},color=Teal,fontWeight=FontWeight.Bold) }
+                                    }
+                                    Text(ui("Hijri: ","Hijri: ")+todayPrayer.hijri,color=Muted,fontSize=12.sp)
+                                }
+                                TextButton(onClick={ prayerRows=PrayerTimesRepository.cached(context,prayerZone,YearMonth.now()) }) { Text(ui("Muat semula","Refresh",english)) }
+                            }
+                        }
+                    }
+                    4 -> {
+                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(ui("Tarikh gaji penjawat awam 2027","Public service salary dates 2027",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
+                                Text(ui("Jadual rasmi JANM. Tarikh sektor swasta perlu ditetapkan mengikut majikan.","Official JANM schedule. Private-sector paydays must be set according to the employer.",english),color=Muted,fontSize=12.sp)
+                                val payments = salaryData?.optJSONArray("payments") ?: JSONArray()
+                                (0 until payments.length()).forEach { i ->
+                                    val item=payments.optJSONObject(i) ?: JSONObject()
+                                    Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                                        Text(item.optString("month"),color=Ink)
+                                        Text(LocalDate.parse(item.optString("date")).format(DateTimeFormatter.ofPattern("dd MMM yyyy",locale)),color=Teal,fontWeight=FontWeight.Bold)
+                                    }
+                                }
+                                Divider()
+                                Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink)
+                                Text(ui("Tetapkan hari pembayaran biasa (1 hingga 31).","Set your usual payday (1 to 31).",english),color=Muted,fontSize=12.sp)
+                                OutlinedTextField(value=salaryDay,onValueChange={salaryDay=it.filter(Char::isDigit).take(2)},label={Text(ui("Hari dalam bulan","Day of month",english))},singleLine=true)
+                                Button(onClick={salaryDay.toIntOrNull()?.takeIf{it in 1..31}?.let{context.getSharedPreferences("calendar",0).edit().putInt("private_salary_day",it).apply()}},modifier=Modifier.fillMaxWidth()) { Text(ui("Simpan tarikh gaji sendiri","Save custom payday",english)) }
+                                Text(ui("Sumber jadual penjawat awam: JANM / SPANM Bil. 5 Tahun 2026.","Public service schedule source: JANM / Circular No. 5 of 2026.",english),color=Muted,fontSize=10.sp)
+                            }
+                        }
                     }
                     else -> {
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
