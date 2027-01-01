@@ -1,0 +1,20 @@
+{
+  "year": 2027,
+  "source": "Jabatan Akauntan Negara Malaysia (JANM), SPANM Bil. 5 Tahun 2026",
+  "sourceUrl": "https://www.anm.gov.my/perkhidmatan/pembayaran-gaji",
+  "notice": "Jadual ini untuk emolumen penjawat awam Persekutuan. Tarikh gaji sektor swasta dan majikan lain berbeza.",
+  "payments": [
+    {"month":"Januari","date":"2027-01-25","day":"Isnin"},
+    {"month":"Februari","date":"2027-02-25","day":"Khamis"},
+    {"month":"Mac","date":"2027-03-25","day":"Khamis"},
+    {"month":"April","date":"2027-04-22","day":"Khamis"},
+    {"month":"Mei","date":"2027-05-12","day":"Rabu"},
+    {"month":"Jun","date":"2027-06-17","day":"Khamis"},
+    {"month":"Julai","date":"2027-07-21","day":"Rabu"},
+    {"month":"Ogos","date":"2027-08-25","day":"Rabu"},
+    {"month":"September","date":"2027-09-23","day":"Khamis"},
+    {"month":"Oktober","date":"2027-10-21","day":"Khamis"},
+    {"month":"November","date":"2027-11-25","day":"Khamis"},
+    {"month":"Disember","date":"2027-12-20","day":"Isnin"}
+  ]
+}
