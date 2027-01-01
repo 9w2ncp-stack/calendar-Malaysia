@@ -392,7 +392,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
-                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=220.dp,english=english){selected=it}
+                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=280.dp,english=english,dayTextColor=if(themeId=="malam") Color(0xFFF4F7FB) else Ink,selectedColor=activeTheme.accent){selected=it}
                         Spacer(Modifier.height(4.dp))
                         Card(shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=10.dp, vertical=7.dp)) {
@@ -568,7 +568,7 @@ private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String):
     holidays.filter { holidayAppliesToState(it, state) }
 
 @Composable
-private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 220.dp,english:Boolean = false,onSelect:(LocalDate)->Unit) {
+private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 280.dp,english:Boolean = false,dayTextColor:Color = Ink,selectedColor:Color = Teal,onSelect:(LocalDate)->Unit) {
     val offset=month.atDay(1).dayOfWeek.value%7
     val days=(0 until offset).map< Int,LocalDate?>{null}+(1..month.lengthOfMonth()).map{month.atDay(it)}
     Column {
@@ -579,9 +579,9 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
                     val hasEvent=events.any{it.date==date.toString()}
                     val hasHoliday=holidays.any{it.optString("date")==date.toString()}
                     val breakGroup=schoolBreaks.firstOrNull { (_, period) -> date.toString() >= period.optString(0) && date.toString() <= period.optString(1) }?.first
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(34.dp).background(if(date==selected)Teal else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
-                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=12.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
-                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else Muted,fontSize=7.sp,lineHeight=8.sp)
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(42.dp).background(if(date==selected)selectedColor else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
+                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else dayTextColor,fontSize=16.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
+                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else if(themeId=="malam") Color(0xFFB8C7D8) else Muted,fontSize=9.sp,lineHeight=10.sp)
                         val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
                         if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=8.sp,lineHeight=9.sp)
                         else if (hasEvent) Text("📌",fontSize=8.sp,lineHeight=9.sp)
