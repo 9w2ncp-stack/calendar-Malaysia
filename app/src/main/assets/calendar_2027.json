@@ -1,106 +1,721 @@
 {
   "year": 2027,
   "sources": [
-    "https://www.kabinet.gov.my/storage/2026/12/Kalendar-Akademik-Tahun-2027.pdf",
-    "https://support.kelantan.gov.my/images/Pekeliling/kelepasanAm/HariKelepasanAMKerajaanNegeriBagiTahun2027.pdf"
+    "https://www.kabinet.gov.my/",
+    "https://www.bnm.gov.my/events/calendar-of-events/?year=2027",
+    "https://www.pahang.gov.my/instance/pahang/resources/PDF/Pengumuman/2026/HARI_KELEPASAN_AM_NEGERI_PAHANG_TAHUN_2027.pdf"
   ],
-  "notice": "Tarikh perayaan Islam tertakluk kepada pengisytiharan rasmi dan cerapan anak bulan. Cuti negeri perlu ditapis mengikut negeri pengguna.",
+  "notice": "Data dipadankan mengikut negeri berdasarkan jadual BKPP JPM 2027. Tarikh perayaan Islam tertakluk pengisytiharan rasmi. Semak notis negeri untuk cuti gantian.",
   "holidays": [
     {
       "date": "2027-01-01",
       "name": "Tahun Baharu",
-      "scope": "Persekutuan/negeri terpilih",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-01-06",
+      "name": "Israk dan Mikraj",
+      "states": [
+        "Kedah",
+        "Negeri Sembilan",
+        "Perlis",
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-01-14",
+      "name": "Hari Keputeraan Yang di-Pertuan Besar Negeri Sembilan",
+      "states": [
+        "Negeri Sembilan"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-01-22",
+      "name": "Hari Thaipusam",
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Putrajaya",
+        "Johor",
+        "Negeri Sembilan",
+        "Perak",
+        "Pulau Pinang",
+        "Selangor"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-02-01",
+      "name": "Hari Wilayah Persekutuan",
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-02-06",
       "name": "Tahun Baharu Cina",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
     },
     {
       "date": "2027-02-07",
       "name": "Tahun Baharu Cina (Hari Kedua)",
-      "scope": "Persekutuan kecuali Kelantan dan Terengganu; cuti negeri di Kelantan dan Terengganu",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tidak terpakai di Kelantan dan Terengganu"
+    },
+    {
+      "date": "2027-02-07",
+      "name": "Tahun Baharu Cina (Hari Kedua)",
+      "states": [
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-02-08",
+      "name": "Awal Ramadan",
+      "states": [
+        "Johor",
+        "Kedah"
+      ],
+      "type": "state_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
+    },
+    {
+      "date": "2027-02-20",
+      "name": "Hari Pengisytiharan Tarikh Kemerdekaan",
+      "states": [
+        "Melaka"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-02-24",
+      "name": "Nuzul al-Quran",
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Kelantan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-03-04",
+      "name": "Hari Ulang Tahun Pertabalan Sultan Terengganu",
+      "states": [
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-03-10",
       "name": "Hari Raya Aidilfitri",
-      "scope": "Persekutuan; tertakluk pengisytiharan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
     },
     {
       "date": "2027-03-11",
       "name": "Hari Raya Aidilfitri (Hari Kedua)",
-      "scope": "Persekutuan; tertakluk pengisytiharan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
+    },
+    {
+      "date": "2027-03-12",
+      "name": "Hari Raya Aidilfitri (Hari Ketiga)",
+      "states": [
+        "Melaka"
+      ],
+      "type": "state_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
+    },
+    {
+      "date": "2027-03-23",
+      "name": "Hari Keputeraan Sultan Johor",
+      "states": [
+        "Johor"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-03-26",
+      "name": "Good Friday",
+      "states": [
+        "Sabah",
+        "Sarawak"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-03-30",
+      "name": "Hari Jadi Yang di-Pertua Negeri Sabah",
+      "states": [
+        "Sabah"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-04-26",
+      "name": "Hari Keputeraan Sultan Terengganu",
+      "states": [
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-05-01",
       "name": "Hari Pekerja",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-05-16",
+      "name": "Hari Arafah",
+      "states": [
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
     },
     {
       "date": "2027-05-17",
       "name": "Hari Raya Aidiladha",
-      "scope": "Persekutuan; tertakluk pengisytiharan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
+    },
+    {
+      "date": "2027-05-17",
+      "name": "Hari Ulang Tahun Keputeraan Raja Perlis",
+      "states": [
+        "Perlis"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-05-18",
       "name": "Hari Raya Aidiladha (Hari Kedua)",
-      "scope": "Negeri tertentu; semak warta negeri",
-      "type": "public_holiday"
+      "states": [
+        "Kelantan",
+        "Terengganu",
+        "Kedah",
+        "Perlis"
+      ],
+      "type": "state_holiday",
+      "note": "Tertakluk warta/pengisytiharan"
     },
     {
       "date": "2027-05-20",
       "name": "Hari Wesak",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-05-22",
+      "name": "Hari Hol Sultan Pahang",
+      "states": [
+        "Pahang"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-05-30",
+      "name": "Pesta Kaamatan",
+      "states": [
+        "W.P. Labuan",
+        "Sabah"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-05-31",
+      "name": "Pesta Kaamatan (Hari Kedua)",
+      "states": [
+        "W.P. Labuan",
+        "Sabah"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-06-01",
+      "name": "Hari Gawai Dayak",
+      "states": [
+        "Sarawak"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-06-02",
+      "name": "Hari Gawai Dayak (Hari Kedua)",
+      "states": [
+        "Sarawak"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-06-06",
       "name": "Awal Muharam",
-      "scope": "Persekutuan; tertakluk pengisytiharan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
     },
     {
       "date": "2027-06-07",
       "name": "Hari Keputeraan Yang di-Pertuan Agong",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-06-20",
+      "name": "Hari Keputeraan Sultan Kedah",
+      "states": [
+        "Kedah"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-07-07",
+      "name": "Hari Ulang Tahun Perisytiharan Tapak Warisan Dunia",
+      "states": [
+        "Pulau Pinang"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-07-10",
+      "name": "Hari Jadi Yang di-Pertua Negeri Pulau Pinang",
+      "states": [
+        "Pulau Pinang"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-07-11",
+      "name": "Hari Hol Sultan Iskandar",
+      "states": [
+        "Johor"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-07-22",
+      "name": "Hari Kemerdekaan Sarawak",
+      "states": [
+        "Sarawak"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-07-30",
+      "name": "Hari Keputeraan Sultan Pahang",
+      "states": [
+        "Pahang"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-08-15",
       "name": "Maulidur Rasul",
-      "scope": "Persekutuan; tertakluk pengisytiharan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tertakluk pengisytiharan rasmi"
+    },
+    {
+      "date": "2027-08-24",
+      "name": "Hari Jadi Yang di-Pertua Negeri Melaka",
+      "states": [
+        "Melaka"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-08-31",
       "name": "Hari Kebangsaan",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
     },
     {
       "date": "2027-09-16",
       "name": "Hari Malaysia",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-09-29",
+      "name": "Hari Keputeraan Sultan Kelantan",
+      "states": [
+        "Kelantan"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-09-30",
+      "name": "Hari Keputeraan Sultan Kelantan (Hari Kedua)",
+      "states": [
+        "Kelantan"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-10-09",
+      "name": "Hari Jadi Yang di-Pertua Negeri Sarawak",
+      "states": [
+        "Sarawak"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-10-28",
       "name": "Deepavali",
-      "scope": "Persekutuan kecuali Sarawak; tertakluk pengisytiharan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": "Tidak terpakai di Sarawak"
+    },
+    {
+      "date": "2027-11-05",
+      "name": "Hari Keputeraan Sultan Perak",
+      "states": [
+        "Perak"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-12-11",
+      "name": "Hari Keputeraan Sultan Selangor",
+      "states": [
+        "Selangor"
+      ],
+      "type": "state_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-12-24",
+      "name": "Christmas Eve",
+      "states": [
+        "Sabah"
+      ],
+      "type": "state_holiday",
+      "note": ""
     },
     {
       "date": "2027-12-25",
       "name": "Hari Krismas",
-      "scope": "Persekutuan",
-      "type": "public_holiday"
+      "states": [
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya",
+        "Johor",
+        "Kedah",
+        "Kelantan",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "Terengganu"
+      ],
+      "type": "public_holiday",
+      "note": ""
+    },
+    {
+      "date": "2027-12-26",
+      "name": "Israk dan Mikraj",
+      "states": [
+        "Kedah",
+        "Negeri Sembilan",
+        "Perlis",
+        "Terengganu"
+      ],
+      "type": "state_holiday",
+      "note": ""
     }
   ],
   "schoolGroups": {
@@ -216,5 +831,7 @@
         ]
       ]
     }
-  }
+  },
+  "version": 2,
+  "updatedAt": "2027-01-01"
 }
