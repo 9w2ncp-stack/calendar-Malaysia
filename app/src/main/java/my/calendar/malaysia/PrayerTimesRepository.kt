@@ -34,7 +34,8 @@ object PrayerTimesRepository {
 
     suspend fun refresh(context: Context, zone: String, month: YearMonth): List<PrayerDay> =
         withContext(Dispatchers.IO) {
-            require(zone.matches(Regex("[A-Z]{3}0[1-9]"))) { "Kod zon solat tidak sah" }
+            // Never let a stale or malformed saved zone crash the startup coroutine.
+            if (!zone.matches(Regex("[A-Z]{3}0[1-9]"))) return@withContext emptyList()
             val url = URL("https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&zone=$zone&period=year")
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
