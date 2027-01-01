@@ -133,7 +133,7 @@ private val states = listOf("Semua Negeri","Johor","Kedah","Kelantan","Melaka","
 
 private fun hasFridayWeekend(state: String): Boolean = state in setOf("Kedah", "Kelantan", "Terengganu")
 
-data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String, val time: String = "09:00")
+data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String, val time: String = "09:00", val category: String = "other", val birthDate: String = "")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -170,12 +170,12 @@ private fun loadEvents(context: Context): List<CalendarEvent> {
     val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
     return try {
         val a = JSONArray(raw)
-        (0 until a.length()).map { val o = a.getJSONObject(it); CalendarEvent(o.getLong("id"),o.getString("date"),o.getString("title"),o.optString("note"),o.optString("time","09:00")) }
+        (0 until a.length()).map { val o = a.getJSONObject(it); CalendarEvent(o.getLong("id"),o.getString("date"),o.getString("title"),o.optString("note"),o.optString("time","09:00"),o.optString("category","other"),o.optString("birthDate","")) }
     } catch (_: Exception) { emptyList() }
 }
 private fun saveEvents(context: Context, events: List<CalendarEvent>) {
     val a = JSONArray()
-    events.forEach { e -> a.put(JSONObject().put("id",e.id).put("date",e.date).put("title",e.title).put("note",e.note).put("time",e.time)) }
+    events.forEach { e -> a.put(JSONObject().put("id",e.id).put("date",e.date).put("title",e.title).put("note",e.note).put("time",e.time).put("category",e.category).put("birthDate",e.birthDate)) }
     context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("events",a.toString()).apply()
 }
 private fun loadHolidayData(context: Context, year: Int): JSONObject? = try {
@@ -278,6 +278,8 @@ private fun KalendarMalaysiaApp(context: Context) {
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var eventTime by remember { mutableStateOf("09:00") }
+    var eventCategory by remember { mutableStateOf("other") }
+    var birthDate by remember { mutableStateOf("") }
     var reminderPermissionGranted by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) }
     val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> reminderPermissionGranted = granted }
     var showStates by remember { mutableStateOf(false) }
@@ -363,7 +365,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             val parsedEvents=JSONArray(restoredEvents)
             val eventList=(0 until parsedEvents.length()).map { index ->
                 val item=parsedEvents.getJSONObject(index)
-                CalendarEvent(item.getLong("id"),item.getString("date"),item.getString("title"),item.optString("note"),item.optString("time","09:00"))
+                CalendarEvent(item.getLong("id"),item.getString("date"),item.getString("title"),item.optString("note"),item.optString("time","09:00"),item.optString("category","other"),item.optString("birthDate",""))
             }
             require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
             require(eventList.map { it.id }.distinct().size==eventList.size) { "Backup mengandungi ID acara pendua." }
@@ -601,7 +603,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
+                        Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";eventCategory="other";birthDate="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
                     }
                     1 -> {
                         Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text(ui("Tambah acara","Add event",english))}
@@ -626,7 +628,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 } else Text(ui("Notifikasi peringatan dijadualkan pada telefon. Penjimatan bateri mungkin mempengaruhi ketepatan masa.","Reminder notifications are scheduled on this phone. Battery optimisation may affect delivery timing.",english),color=Muted,fontSize=11.sp)
                             }
                         }
-                        Button(onClick={title="";note="";eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah peringatan","Add reminder",english)) }
+                        Button(onClick={title="";note="";eventTime="09:00";eventCategory="other";birthDate="";eventDate=selected.toString();showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah peringatan","Add reminder",english)) }
                         if (upcoming.isEmpty()) {
                             Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
@@ -909,19 +911,58 @@ private fun KalendarMalaysiaApp(context: Context) {
         }
     }
     if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(ui("Acara baharu","New event",english))},text={
-        Column {
-            Text(ui("Tarikh acara","Event date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=8.dp))
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            var categoryMenu by remember { mutableStateOf(false) }
+            Text(ui("Kategori acara","Event category",english),color=Muted,fontSize=12.sp)
+            Box {
+                OutlinedButton(onClick={categoryMenu=true},modifier=Modifier.fillMaxWidth()) { Text(eventCategoryLabel(eventCategory),modifier=Modifier.weight(1f)); Text("▾") }
+                DropdownMenu(expanded=categoryMenu,onDismissRequest={categoryMenu=false}) {
+                    listOf("birthday","wedding","meeting","other").forEach { key ->
+                        DropdownMenuItem(text={Text(eventCategoryLabel(key))},onClick={eventCategory=key;categoryMenu=false})
+                    }
+                }
+            }
+            if(eventCategory=="birthday") {
+                Text(ui("Tarikh lahir","Date of birth",english)+if(birthDate.isBlank()) "" else ": $birthDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable {
+                    val initial=runCatching{LocalDate.parse(birthDate)}.getOrDefault(LocalDate.now())
+                    android.app.DatePickerDialog(context,{_,y,m,d->
+                        val born=LocalDate.of(y,m+1,d);birthDate=born.toString();eventDate=nextBirthday(born,LocalDate.now()).toString()
+                    },initial.year,initial.monthValue-1,initial.dayOfMonth).show()
+                }.padding(vertical=6.dp))
+                runCatching{LocalDate.parse(birthDate)}.getOrNull()?.let { born ->
+                    Text(ui("Umur sekarang: ${java.time.Period.between(born,LocalDate.now()).years} tahun","Current age: ${java.time.Period.between(born,LocalDate.now()).years} years",english),color=Teal,fontWeight=FontWeight.Bold)
+                    Text(ui("Dilahirkan pada hari ${born.dayOfWeek.getDisplayName(TextStyle.FULL,locale)}.","Born on a ${born.dayOfWeek.getDisplayName(TextStyle.FULL,locale)}.",english),color=Muted,fontSize=12.sp)
+                    Text(ui("Tarikh Hijri kelahiran: ${hijriLabel(born)}","Hijri birth date: ${hijriLabel(born)}",english),color=Muted,fontSize=12.sp)
+                }
+            }
+            Text(ui("Tarikh acara","Event date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=6.dp))
             OutlinedTextField(value=eventTime,onValueChange={v->eventTime=v.filter{it.isDigit()||it.toString()==":"}.take(5)},label={Text(ui("Masa (HH:mm)","Time (HH:mm)",english))},singleLine=true)
             OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
             OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
         }
     },confirmButton={TextButton(onClick={
-        if(title.isNotBlank() && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) { val item=CalendarEvent(System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime); events=events+item; saveEvents(context,events); ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note) }
+        val validBirth=eventCategory!="birthday" || runCatching{LocalDate.parse(birthDate)}.isSuccess
+        if(title.isNotBlank() && validBirth && runCatching{LocalDate.parse(eventDate)}.isSuccess && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) {
+            val item=CalendarEvent(System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime,eventCategory,if(eventCategory=="birthday") birthDate else "")
+            events=events+item;saveEvents(context,events);ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
+        }
         showAdd=false
     }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false}){Text(ui("Batal","Cancel",english))}})
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
         LazyColumn(Modifier.heightIn(max=360.dp)){items(states){s->Text(s,Modifier.fillMaxWidth().clickable{state=s;context.getSharedPreferences("calendar",0).edit().putString("state",s).apply();showStates=false}.padding(10.dp),color=Ink)}}},
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
+}
+
+private fun eventCategoryLabel(category:String):String = when(category) {
+    "birthday" -> "🎂 Hari Jadi"
+    "wedding" -> "💍 Perkahwinan"
+    "meeting" -> "🤝 Mesyuarat"
+    else -> "📌 Lain-lain"
+}
+private fun nextBirthday(birth:LocalDate,today:LocalDate):LocalDate {
+    fun dateFor(year:Int):LocalDate = runCatching { LocalDate.of(year,birth.monthValue,birth.dayOfMonth) }.getOrElse { LocalDate.of(year,2,28) }
+    val current=dateFor(today.year)
+    return if(current.isBefore(today)) dateFor(today.year+1) else current
 }
 
 private fun holidayAppliesToState(h: JSONObject, state: String): Boolean {
@@ -1026,7 +1067,15 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
 private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)){Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold);Text(event.date+" • "+event.time+(if(event.note.isBlank()) "" else " • "+event.note),color=Muted,fontSize=11.sp)}
+            Column(Modifier.weight(1f)) {
+                Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold)
+                Text(eventCategoryLabel(event.category)+" • "+event.date+" • "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                if(event.category=="birthday" && event.birthDate.isNotBlank()) {
+                    val born=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
+                    if(born!=null) Text("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",locale))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,locale)} • ${hijriLabel(born)}",color=Muted,fontSize=10.sp)
+                }
+                if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp)
+            }
             IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
         }
     }
