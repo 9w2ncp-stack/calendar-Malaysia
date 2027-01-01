@@ -290,6 +290,15 @@ private fun KalendarMalaysiaApp(context: Context) {
     var salaryData by remember { mutableStateOf(loadSalaryData(context, YearMonth.now().year)) }
     var officialSchedules by remember { mutableStateOf(OfficialSchedulesRepository.cached(context)) }
     var backupStatus by remember { mutableStateOf("Backup belum dibuat.") }
+    var snapshotAvailable by remember { mutableStateOf(context.getFileStreamPath("kalendar-malaysia-pre-restore.json").exists()) }
+    val exportSnapshot = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            require(context.getFileStreamPath("kalendar-malaysia-pre-restore.json").exists()) { "Snapshot belum tersedia." }
+            val raw = context.openFileInput("kalendar-malaysia-pre-restore.json").bufferedReader().use { it.readText() }
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(raw) } ?: error("Gagal menulis fail snapshot.")
+        }.onSuccess { backupStatus = "Snapshot pra-restore berjaya dieksport." }
+            .onFailure { backupStatus = "Eksport snapshot gagal: ${it.message}" }
+    }
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
             val root = JSONObject().put("format","kalendar-malaysia-backup").put("version",2)
@@ -360,7 +369,8 @@ private fun KalendarMalaysiaApp(context: Context) {
             val previousEvents = loadEvents(context)
             val previousEventIds = previousEvents.map { it.id }.toSet()
             val snapshots=names.associateWith { name -> context.getSharedPreferences(name,Context.MODE_PRIVATE).all.mapValues { (_,value) -> value ?: error("Nilai kosong dalam tetapan: $name") } }
-            val snapshotJson=JSONObject().put("savedAt",System.currentTimeMillis())
+            val snapshotJson=JSONObject().put("format","kalendar-malaysia-backup").put("version",2).put("createdAt",System.currentTimeMillis())
+            val snapshotStores=JSONObject()
             names.forEach { name ->
                 val values=JSONObject()
                 snapshots.getValue(name).forEach { (key,value) ->
@@ -375,9 +385,11 @@ private fun KalendarMalaysiaApp(context: Context) {
                     }
                     values.put(key,item)
                 }
-                snapshotJson.put(name,values)
+                snapshotStores.put(name,values)
             }
-            context.openFileOutput("kalendar-malaysia-pre-restore.json",Context.MODE_PRIVATE).bufferedWriter().use { it.write(snapshotJson.toString()) }
+            snapshotJson.put("preferences",snapshotStores)
+            context.openFileOutput("kalendar-malaysia-pre-restore.json",Context.MODE_PRIVATE).bufferedWriter().use { it.write(snapshotJson.toString(2)) }
+            snapshotAvailable=true
 
             fun writeStore(name:String, values:Map<String,Any>) {
                 val editor=context.getSharedPreferences(name,Context.MODE_PRIVATE).edit().clear()
@@ -774,6 +786,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 OutlinedTextField(value=salaryDay,onValueChange={salaryDay=it.filter(Char::isDigit).take(2)},label={Text(ui("Hari dalam bulan","Day of month",english))},singleLine=true)
                                 Button(onClick={salaryDay.toIntOrNull()?.takeIf{it in 1..31}?.let{context.getSharedPreferences("calendar",0).edit().putInt("private_salary_day",it).apply()}},modifier=Modifier.fillMaxWidth()) { Text(ui("Simpan tarikh gaji sendiri","Save custom payday",english)) }
                                 Text(ui("Sumber jadual penjawat awam: JANM. Data disegerakkan automatik apabila fail tahun berkenaan diterbitkan.","Public service salary source: JANM. Data syncs automatically when the relevant yearly file is published.",english),color=Muted,fontSize=10.sp)
+                                Divider()
+                                Text(ui("PERKESO / SOCSO","PERKESO / SOCSO",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
+                                Text(ui("Modul PERKESO akan memaparkan maklumat perlindungan dan pautan sumber rasmi. Tiada tarikh bayaran bulanan dipaparkan kerana PERKESO bukan jadual gaji bulanan tetap seperti JANM.","The PERKESO module will show protection information and official source links. No monthly payment date is displayed because PERKESO does not use a fixed monthly payday schedule like JANM.",english),color=Muted,fontSize=12.sp)
                             }
                         }
                     }
@@ -907,8 +922,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text("Eksport acara peribadi dan tetapan aplikasi ke satu fail JSON. Simpan fail ini untuk dipindahkan ke telefon baharu.",color=Muted,fontSize=12.sp)
                                 Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()) { Text("EKSPORT BACKUP") }
                                 OutlinedButton(onClick={importBackup.launch("application/json")},modifier=Modifier.fillMaxWidth()) { Text("RESTORE BACKUP") }
+                                OutlinedButton(onClick={exportSnapshot.launch("Kalendar-Malaysia-Snapshot-Pra-Restore.json")},enabled=snapshotAvailable,modifier=Modifier.fillMaxWidth()) { Text("EKSPORT SNAPSHOT PRA-RESTORE") }
                                 Text(backupStatus,color=activeTheme.accent,fontSize=12.sp)
-                                Text("Restore menggantikan tetapan yang mempunyai kunci sama. Data lain dikekalkan. Buat backup semasa sebelum restore.",color=Muted,fontSize=10.sp)
+                                Text("Snapshot ialah salinan keadaan telefon sebelum restore. Ia boleh dieksport dan dipulihkan semula menggunakan RESTORE BACKUP.",color=Muted,fontSize=10.sp)
                                 Text("Versi 1.0.0 • Kalendar Malaysia",color=activeTheme.accent,fontSize=12.sp)
                             }
                         }
