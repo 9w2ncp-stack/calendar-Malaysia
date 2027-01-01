@@ -49,10 +49,15 @@ object PrayerTimesRepository {
                 val root = JSONObject(body)
                 val rows = root.optJSONArray("prayerTime") ?: root.optJSONArray("data")
                     ?: return@withContext cached(context, zone, month)
-                val result = parse(rows)
+                val result = parse(rows).filter { prayerDate(it.date)?.let { d -> YearMonth.from(d) == month } == true }
                 if (result.isNotEmpty()) {
+                    val monthRows = JSONArray()
+                    result.forEach { day -> monthRows.put(JSONObject()
+                        .put("date", day.date).put("hijri", day.hijri).put("imsak", day.imsak)
+                        .put("fajr", day.fajr).put("syuruk", day.syuruk).put("dhuhr", day.dhuhr)
+                        .put("asr", day.asr).put("maghrib", day.maghrib).put("isha", day.isha)) }
                     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                        .putString(cacheKey(zone, month), rows.toString())
+                        .putString(cacheKey(zone, month), monthRows.toString())
                         .putLong("updated_${zone}_${month}", System.currentTimeMillis()).apply()
                     result
                 } else cached(context, zone, month)
@@ -78,8 +83,11 @@ object PrayerTimesRepository {
         )
     }
 
-    fun today(rows: List<PrayerDay>, date: LocalDate): PrayerDay? {
-        val iso = date.toString()
-        return rows.firstOrNull { it.date == iso || it.date.equals(date.format(java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy")), ignoreCase = true) }
-    }
+    private fun prayerDate(value: String): LocalDate? =
+        runCatching { LocalDate.parse(value) }.getOrNull()
+            ?: runCatching { LocalDate.parse(value, java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy", java.util.Locale.ENGLISH)) }.getOrNull()
+            ?: runCatching { LocalDate.parse(value, java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy", java.util.Locale("ms", "MY"))) }.getOrNull()
+
+    fun today(rows: List<PrayerDay>, date: LocalDate): PrayerDay? =
+        rows.firstOrNull { prayerDate(it.date) == date }
 }
