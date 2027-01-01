@@ -235,6 +235,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var reminderPermissionGranted by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) }
     val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> reminderPermissionGranted = granted }
     var showStates by remember { mutableStateOf(false) }
+    var eventDate by remember { mutableStateOf(LocalDate.now().toString()) }
     var english by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getBoolean("english",false)) }
     var themeId by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("theme_id","jalur") ?: "jalur") }
     val activeTheme = malaysiaThemes.firstOrNull { it.id == themeId } ?: malaysiaThemes.first()
@@ -423,6 +424,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Text(month.month.getDisplayName(TextStyle.FULL,locale).replaceFirstChar{it.uppercase(locale)}+" "+month.year,color=Ink,fontSize=19.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
                             TextButton(onClick={month=month.minusMonths(1)}){Text("‹",fontSize=24.sp)}
                             TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
+                            TextButton(onClick={android.app.DatePickerDialog(context,{_,y,m,d->selected=LocalDate.of(y,m+1,d);month=YearMonth.from(selected)},month.year,month.monthValue-1,selected.dayOfMonth).show()}){Text(ui("Sasar tarikh","Jump",english))}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
                         CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=336.dp,english=english,dayTextColor=if(themeId=="malam") Color(0xFFF4F7FB) else Ink,selectedColor=activeTheme.accent,state=state){selected=it}
@@ -439,10 +441,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
+                        Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
                     }
                     1 -> {
-                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text(ui("Tambah acara","Add event",english))}
+                        Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text(ui("Tambah acara","Add event",english))}
                         events.sortedBy { it.date }.forEach { e ->
                             EventCard(e,onDelete={events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
                         }
@@ -676,6 +678,11 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     }
                                 }
                                 Text(ui("Motif Malaysia: Jalur Gemilang • Songket • Bunga Raya","Malaysia motifs: Jalur Gemilang • Songket • Hibiscus",english),color=activeTheme.accent,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                                Divider()
+                                Text(ui("Tentang aplikasi","About app",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
+                                Text(ui("KALENDAR MALAYSIA","MALAYSIA CALENDAR",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=14.sp)
+                                Text(ui("Direka untuk memudahkan semakan cuti Malaysia, cuti sekolah, acara peribadi, peringatan, waktu solat dan tarikh gaji dalam satu aplikasi.","Designed to help you check Malaysian holidays, school breaks, personal events, reminders, prayer times and payday dates in one app.",english),color=Muted,fontSize=12.sp)
+                                Text("Developer: @NCP",color=activeTheme.accent,fontWeight=FontWeight.Bold,fontSize=13.sp)
                                 Text("Versi 1.0.0 • Kalendar Malaysia",color=activeTheme.accent,fontSize=12.sp)
                             }
                         }
@@ -686,13 +693,13 @@ private fun KalendarMalaysiaApp(context: Context) {
     }
     if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(ui("Acara baharu","New event",english))},text={
         Column {
-            Text("Tarikh: $dateKey",color=Muted)
+            Text(ui("Tarikh acara","Event date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=8.dp))
             OutlinedTextField(value=eventTime,onValueChange={v->eventTime=v.filter{it.isDigit()||it.toString()==":"}.take(5)},label={Text(ui("Masa (HH:mm)","Time (HH:mm)",english))},singleLine=true)
             OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
             OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
         }
     },confirmButton={TextButton(onClick={
-        if(title.isNotBlank() && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) { val item=CalendarEvent(System.currentTimeMillis(),dateKey,title.trim(),note.trim(),eventTime); events=events+item; saveEvents(context,events); ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note) }
+        if(title.isNotBlank() && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) { val item=CalendarEvent(System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime); events=events+item; saveEvents(context,events); ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note) }
         showAdd=false
     }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false}){Text(ui("Batal","Cancel",english))}})
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
