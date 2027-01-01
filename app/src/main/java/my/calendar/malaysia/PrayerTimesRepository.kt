@@ -35,7 +35,7 @@ object PrayerTimesRepository {
     suspend fun refresh(context: Context, zone: String, month: YearMonth): List<PrayerDay> =
         withContext(Dispatchers.IO) {
             require(zone.matches(Regex("[A-Z]{3}0[1-9]"))) { "Kod zon solat tidak sah" }
-            val url = URL("https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&zone=$zone&period=month&month=${month.monthValue}&year=${month.year}")
+            val url = URL("https://www.e-solat.gov.my/index.php?r=esolatApi/takwimsolat&zone=$zone&period=year")
             val connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 10000
@@ -79,6 +79,6 @@ object PrayerTimesRepository {
 
     fun today(rows: List<PrayerDay>, date: LocalDate): PrayerDay? {
         val iso = date.toString()
-        return rows.firstOrNull { it.date == iso || it.date.endsWith(date.format(java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy"))) }
+        return rows.firstOrNull { it.date == iso || it.date.equals(date.format(java.time.format.DateTimeFormatter.ofPattern("dd-MMM-yyyy")), ignoreCase = true) }
     }
 }
