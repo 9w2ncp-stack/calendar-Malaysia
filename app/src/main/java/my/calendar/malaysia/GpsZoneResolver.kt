@@ -91,7 +91,7 @@ object GpsZoneResolver {
         val providers = manager.getProviders(true)
         val recent = providers.mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .filter { System.currentTimeMillis() - it.time in 0..600_000L }
-            .maxByOrNull { it.accuracy.takeIf { a -> a > 0f } ?: Float.MAX_VALUE }
+            .minByOrNull { it.accuracy.takeIf { a -> a > 0f } ?: Float.MAX_VALUE }
         if (recent != null) return recent
         return suspendCancellableCoroutine { continuation ->
             val listener = object : LocationListener {
