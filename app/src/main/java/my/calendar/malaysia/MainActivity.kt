@@ -793,7 +793,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                         }
                                     }
                                 }
-                                HorizontalDivider(color=Muted.copy(alpha=0.25f))
+                                Divider(color=Muted.copy(alpha=0.25f))
                                 Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
                                 Text(ui("Tetapkan hari pembayaran biasa (1 hingga 31).","Set your usual payday (1 to 31).",english),color=Muted,fontSize=12.sp)
                                 val customDay = salaryDay.toIntOrNull()?.takeIf { it in 1..31 }
