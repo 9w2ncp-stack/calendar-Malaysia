@@ -484,12 +484,17 @@ private fun KalendarMalaysiaApp(context: Context) {
                     }
                     3 -> {
                         Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
-                                Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Text(ui("Waktu solat Malaysia","Malaysia prayer times",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp,modifier=Modifier.weight(1f))
-                                    Icon(Icons.Default.LocationOn,null,tint=Teal)
+                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Card(shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(16.dp)) {
+                                        Row(verticalAlignment=Alignment.CenterVertically) {
+                                            Text(ui("Waktu solat Malaysia","Malaysia prayer times",english),fontWeight=FontWeight.Bold,color=Color.White,fontSize=18.sp,modifier=Modifier.weight(1f))
+                                            Icon(Icons.Default.LocationOn,null,tint=Color(0xFFFFC928))
+                                        }
+                                        Text(ui("Jadual e-Solat JAKIM mengikut zon pilihan anda.","JAKIM e-Solat schedule based on your selected zone.",english),color=Color(0xFFB9D7EE),fontSize=12.sp)
+                                        Text("${prayerAreaName(prayerZone)} • $prayerZone",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+                                    }
                                 }
-                                Text(ui("Data waktu solat daripada e-Solat JAKIM. Kesan lokasi untuk cadangan zon automatik.","Prayer times from JAKIM e-Solat. Detect your location for an automatic zone suggestion.",english),color=Muted,fontSize=12.sp)
                                 Button(onClick={
                                     val fine = ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
                                     val coarse = ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED
@@ -605,9 +610,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     4 -> {
-                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp)) {
-                                Text(ui("Tarikh gaji penjawat awam 2027","Public service salary dates 2027",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
+                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                Text("💳  "+ui("GAJI & KEWANGAN","PAYDAY & FINANCE",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=12.sp)
+                                Text(ui("Tarikh gaji penjawat awam 2027","Public service salary dates 2027",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=19.sp)
                                 Text(ui("Jadual rasmi JANM. Tarikh sektor swasta perlu ditetapkan mengikut majikan.","Official JANM schedule. Private-sector paydays must be set according to the employer.",english),color=Muted,fontSize=12.sp)
                                 val payments = salaryData?.optJSONArray("payments") ?: JSONArray()
                                 (0 until payments.length()).forEach { i ->
@@ -618,8 +624,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     }
                                 }
                                 Divider()
-                                Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink)
+                                Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
                                 Text(ui("Tetapkan hari pembayaran biasa (1 hingga 31).","Set your usual payday (1 to 31).",english),color=Muted,fontSize=12.sp)
+                                val customDay = salaryDay.toIntOrNull()?.takeIf { it in 1..31 }
+                                if (customDay != null) Text(ui("Hari gaji pilihan: $customDay haribulan setiap bulan.","Selected payday: day $customDay of each month.",english),color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
                                 OutlinedTextField(value=salaryDay,onValueChange={salaryDay=it.filter(Char::isDigit).take(2)},label={Text(ui("Hari dalam bulan","Day of month",english))},singleLine=true)
                                 Button(onClick={salaryDay.toIntOrNull()?.takeIf{it in 1..31}?.let{context.getSharedPreferences("calendar",0).edit().putInt("private_salary_day",it).apply()}},modifier=Modifier.fillMaxWidth()) { Text(ui("Simpan tarikh gaji sendiri","Save custom payday",english)) }
                                 Text(ui("Sumber jadual penjawat awam: JANM / SPANM Bil. 5 Tahun 2026.","Public service schedule source: JANM / Circular No. 5 of 2026.",english),color=Muted,fontSize=10.sp)
