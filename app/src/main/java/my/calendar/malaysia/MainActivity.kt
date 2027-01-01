@@ -40,12 +40,14 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val Ink = Color(0xFF14243A)
-private val Teal = Color(0xFF00A99A)
-private val GroupAColor = Color(0xFFFFE2A8)
-private val GroupBColor = Color(0xFFDCEBFF)
-private val Canvas = Color(0xFFF4F7F8)
-private val Muted = Color(0xFF788694)
+private val Ink = Color(0xFF102A43)
+private val Teal = Color(0xFFB21F2D)
+private val GroupAColor = Color(0xFFFFE6A6)
+private val GroupBColor = Color(0xFFDCE8F7)
+private val Canvas = Color(0xFFF7F5F0)
+private val Muted = Color(0xFF687887)
+private val MalaysiaBlue = Color(0xFF073B78)
+private val MalaysiaGold = Color(0xFFFFC928)
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun holidayTitle(name: String, english: Boolean): String = if (!english) name else when (name) {
     "Tahun Baharu" -> "New Year’s Day"
@@ -215,7 +217,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     val selectedBreaks = schoolBreaks.filter { (_, period) -> dateKey >= period.optString(0) && dateKey <= period.optString(1) }
     val selectedEvents = events.filter { it.date == dateKey }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary=Teal,secondary=Ink,background=Canvas,surface=Color.White)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary=Teal, onPrimary=Color.White, secondary=MalaysiaBlue, onSecondary=Color.White, tertiary=MalaysiaGold, background=Canvas, surface=Color.White, onSurface=Ink)) {
         Scaffold(containerColor=Canvas, bottomBar={
             NavigationBar(containerColor=Color.White) {
                 listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Peringatan","Reminders",english),ui("Waktu Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
@@ -229,7 +231,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("KALENDAR MALAYSIA",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) { Text("🇲🇾",fontSize=17.sp); Spacer(Modifier.width(5.dp)); Text("KALENDAR MALAYSIA",color=MalaysiaBlue,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.5.sp) }
                         Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
                     }
                     IconButton(onClick={
@@ -279,7 +281,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Spacer(Modifier.height(7.dp))
                 when(tab) {
                     0 -> {
-                        Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Ink),modifier=Modifier.fillMaxWidth()) {
+                        Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=MalaysiaBlue),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=13.dp, vertical=9.dp)) {
                                 Text(ui("HARI INI","TODAY",english)+" • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
                                 Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
