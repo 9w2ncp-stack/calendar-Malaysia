@@ -671,9 +671,36 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
             gridItems(days){date->Box(Modifier.height(gridHeight / 6),contentAlignment=Alignment.Center){
                 if(date!=null) {
                     val hasEvent=events.any{it.date==date.toString()}
-                    val hasHoliday=holidays.any{it.optString("date")==date.toString()}
-                    val breakGroup=schoolBreaks.firstOrNull { (_, period) -> date.toString() >= period.optString(0) && date.toString() <= period.optString(1) }?.first
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(42.dp).background(if(date==selected)selectedColor else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else if(date.dayOfWeek==java.time.DayOfWeek.SATURDAY || (date.dayOfWeek==java.time.DayOfWeek.SUNDAY && !hasFridayWeekend(state)))WeekendColor else if(date.dayOfWeek==java.time.DayOfWeek.FRIDAY && hasFridayWeekend(state))FridayWeekendColor else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
+                    val activeSchoolGroups = schoolBreaks.filter { (_, period) ->
+                        date.toString() >= period.optString(0) && date.toString() <= period.optString(1)
+                    }.map { it.first }.toMutableSet()
+                    holidays.filter { it.optString("date")==date.toString() }.forEach { holiday ->
+                        when (holiday.optString("type")) {
+                            "school_holiday_A" -> activeSchoolGroups.add("A")
+                            "school_holiday_B" -> activeSchoolGroups.add("B")
+                        }
+                    }
+                    val dualGroupHoliday = activeSchoolGroups.contains("A") && activeSchoolGroups.contains("B")
+                    val schoolColor = when {
+                        activeSchoolGroups.contains("A") -> GroupAColor
+                        activeSchoolGroups.contains("B") -> GroupBColor
+                        else -> Color.Transparent
+                    }
+                    val cellModifier = Modifier.size(42.dp).then(
+                        if (date != selected && dualGroupHoliday) Modifier.drawBehind {
+                            drawArc(GroupAColor, startAngle=-90f, sweepAngle=180f, useCenter=true)
+                            drawArc(GroupBColor, startAngle=90f, sweepAngle=180f, useCenter=true)
+                        } else Modifier.background(
+                            if (date==selected) selectedColor
+                            else if (activeSchoolGroups.isNotEmpty()) schoolColor
+                            else if (date==LocalDate.now()) Color(0xFFDDF4F1)
+                            else if (date.dayOfWeek==java.time.DayOfWeek.SATURDAY || (date.dayOfWeek==java.time.DayOfWeek.SUNDAY && !hasFridayWeekend(state))) WeekendColor
+                            else if (date.dayOfWeek==java.time.DayOfWeek.FRIDAY && hasFridayWeekend(state)) FridayWeekendColor
+                            else Color.Transparent,
+                            CircleShape
+                        )
+                    ).clickable{onSelect(date)}
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=cellModifier) {
                         Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else dayTextColor,fontSize=16.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
                         Text(hijriDayLabel(date),color=if(date==selected)Color.White else if(dayTextColor == Color(0xFFF4F7FB)) Color(0xFFB8C7D8) else Muted,fontSize=9.sp,lineHeight=10.sp)
                         val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
