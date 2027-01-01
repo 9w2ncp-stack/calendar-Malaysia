@@ -232,12 +232,23 @@ private suspend fun refreshSalaryData(context: Context, year: Int): JSONObject? 
     } catch (_: Exception) { null }
 }
 
-private fun hijriLabel(date: LocalDate): String = try {
+private fun hijriLabel(date: LocalDate, english:Boolean = false): String = try {
     val h = HijrahDate.from(date)
-    val months = listOf("", "Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah")
+    val months = if(english) listOf("", "Muharram", "Safar", "Rabi al-Awwal", "Rabi al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qadah", "Dhu al-Hijjah") else listOf("", "Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah")
     "${h.get(ChronoField.DAY_OF_MONTH)} ${months[h.get(ChronoField.MONTH_OF_YEAR)]} ${h.get(ChronoField.YEAR)}H"
-} catch (_: Exception) { "Tarikh Hijri tidak tersedia" }
+} catch (_: Exception) { if(english) "Hijri date unavailable" else "Tarikh Hijri tidak tersedia" }
 
+private fun settingEnglish(key:String):Pair<String,String> = when(key) {
+    "Kalendar & Cuti" -> "Calendar & Holidays" to "State selection, public holidays and school holidays."
+    "Penyegerakan Kalendar" -> "Calendar Sync" to "Google Calendar, phone calendar and MYMEDIVIA."
+    "Peringatan & Notifikasi" -> "Reminders & Notifications" to "Event and reminder notification settings."
+    "Waktu Solat" -> "Prayer Times" to "GPS zone, area selection and JAKIM timetable."
+    "Gaji & Kewangan" -> "Payday & Finance" to "JANM salary, KWAP pension and custom payday."
+    "Tema & Bahasa" -> "Theme & Language" to "Bahasa Melayu, English and visual themes."
+    "Privasi & Offline" -> "Privacy & Offline" to "Personal data stays on your phone; core features work offline."
+    "Maklumat Aplikasi" -> "App Information" to "Version and developer information."
+    else -> "Backup & Restore" to "Export and restore app data without Google Drive."
+}
 private fun hijriDayLabel(date: LocalDate): String = try { HijrahDate.from(date).get(ChronoField.DAY_OF_MONTH).toString() } catch (_: Exception) { "" }
 
 private fun islamicOccasion(date: LocalDate): String? = try {
@@ -808,7 +819,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         @Composable
                         fun section(key:String, title:String, summary:String, body:@Composable ColumnScope.()->Unit) {
                             SettingsAccordionSection(
-                                title=title, summary=summary,
+                                title=if(english) settingEnglish(key).first else title, summary=if(english) settingEnglish(key).second else summary,
                                 expanded=expandedSettingsSection==key,
                                 onToggle={expandedSettingsSection=if(expandedSettingsSection==key) "" else key},
                                 content=body
@@ -920,7 +931,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             var categoryMenu by remember { mutableStateOf(false) }
             Text(ui("Kategori acara","Event category",english),color=Muted,fontSize=12.sp)
             Box {
-                OutlinedButton(onClick={categoryMenu=true},modifier=Modifier.fillMaxWidth()) { Text(eventCategoryLabel(eventCategory),modifier=Modifier.weight(1f)); Text("▾") }
+                OutlinedButton(onClick={categoryMenu=true},modifier=Modifier.fillMaxWidth()) { Text(eventCategoryLabel(eventCategory,english),modifier=Modifier.weight(1f)); Text("▾") }
                 DropdownMenu(expanded=categoryMenu,onDismissRequest={categoryMenu=false}) {
                     listOf("birthday","wedding","meeting","other").forEach { key ->
                         DropdownMenuItem(text={Text(eventCategoryLabel(key))},onClick={eventCategory=key;categoryMenu=false})
@@ -958,11 +969,31 @@ private fun KalendarMalaysiaApp(context: Context) {
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
 }
 
-private fun eventCategoryLabel(category:String):String = when(category) {
-    "birthday" -> "🎂 Hari Jadi"
-    "wedding" -> "💍 Perkahwinan"
-    "meeting" -> "🤝 Mesyuarat"
-    else -> "📌 Lain-lain"
+private fun eventCategoryLabel(category:String,english:Boolean=false):String = when(category) {
+    "birthday" -> if(english) "🎂 Birthday" else "🎂 Hari Jadi"
+    "wedding" -> if(english) "💍 Wedding" else "💍 Perkahwinan"
+    "meeting" -> if(english) "🤝 Meeting" else "🤝 Mesyuarat"
+    else -> if(english) "📌 Other" else "📌 Lain-lain"
+}
+private fun stateNameEnglish(state:String):String = when(state) {
+    "Semua Negeri" -> "All states"
+    "Negeri Sembilan" -> "Negeri Sembilan"
+    "Pulau Pinang" -> "Penang"
+    "Perak" -> "Perak"
+    "Perlis" -> "Perlis"
+    "Kedah" -> "Kedah"
+    "Kelantan" -> "Kelantan"
+    "Terengganu" -> "Terengganu"
+    "Pahang" -> "Pahang"
+    "Selangor" -> "Selangor"
+    "Johor" -> "Johor"
+    "Melaka" -> "Melaka"
+    "Sabah" -> "Sabah"
+    "Sarawak" -> "Sarawak"
+    "W.P. Kuala Lumpur" -> "Kuala Lumpur"
+    "W.P. Labuan" -> "Labuan"
+    "W.P. Putrajaya" -> "Putrajaya"
+    else -> state
 }
 private fun nextBirthday(birth:LocalDate,today:LocalDate):LocalDate {
     fun dateFor(year:Int):LocalDate = runCatching { LocalDate.of(year,birth.monthValue,birth.dayOfMonth) }.getOrElse { LocalDate.of(year,2,28) }
@@ -1074,7 +1105,7 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold)
-                Text(eventCategoryLabel(event.category)+" • "+event.date+" • "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                Text(eventCategoryLabel(event.category,english)+" • "+event.date+" • "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                 if(event.category=="birthday" && event.birthDate.isNotBlank()) {
                     val born=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
                     if(born!=null) Text(ui("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale("ms","MY"))} • ${hijriLabel(born)}","Born: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • Age: ${java.time.Period.between(born,LocalDate.now()).years} years • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale.ENGLISH)} • ${hijriLabel(born,true)}",english),color=Muted,fontSize=10.sp)
