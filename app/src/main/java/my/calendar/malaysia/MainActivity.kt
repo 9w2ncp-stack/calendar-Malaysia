@@ -46,6 +46,25 @@ private val GroupBColor = Color(0xFFDCEBFF)
 private val Canvas = Color(0xFFF4F7F8)
 private val Muted = Color(0xFF788694)
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
+private fun holidayTitle(name: String, english: Boolean): String = if (!english) name else when (name) {
+    "Tahun Baharu" -> "New Year’s Day"
+    "Tahun Baharu Cina" -> "Chinese New Year"
+    "Tahun Baharu Cina (Hari Kedua)" -> "Chinese New Year (Second Day)"
+    "Hari Raya Aidilfitri" -> "Eid al-Fitr"
+    "Hari Raya Aidilfitri (Hari Kedua)" -> "Eid al-Fitr (Second Day)"
+    "Hari Pekerja" -> "Labour Day"
+    "Hari Raya Aidiladha" -> "Eid al-Adha"
+    "Hari Wesak" -> "Wesak Day"
+    "Awal Muharam" -> "Islamic New Year"
+    "Hari Keputeraan Yang di-Pertuan Agong" -> "King’s Birthday"
+    "Maulidur Rasul" -> "Prophet Muhammad’s Birthday"
+    "Hari Kebangsaan" -> "National Day"
+    "Hari Malaysia" -> "Malaysia Day"
+    "Deepavali" -> "Deepavali"
+    "Hari Krismas" -> "Christmas Day"
+    else -> name
+}
+
 private fun celebrationIcon(name: String): String = when {
     "Cina" in name -> "🧧"
     "Aidilfitri" in name -> "🌙"
@@ -202,7 +221,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
-                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=220.dp){selected=it}
+                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=220.dp,english=english){selected=it}
                         Spacer(Modifier.height(4.dp))
                         Card(shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=10.dp, vertical=7.dp)) {
@@ -210,8 +229,8 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text("Hijri: ${hijriLabel(selected)}",color=Teal,fontSize=10.sp)
                                 islamicOccasion(selected)?.let { Text("🕌 $it",color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
                                 if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text(ui("Tiada acara direkodkan.","No events recorded.",english),color=Muted,fontSize=12.sp)
-                                selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(h.optString("name"),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
-                                selectedBreaks.forEach { (group, period) -> Text("🎒 Kumpulan $group • "+period.optString(2),color=if(group=="A") Color(0xFF9A5A00) else Color(0xFF245A9B),fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
+                                selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(holidayTitle(h.optString("name"),english),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
+                                selectedBreaks.forEach { (group, period) -> Text("🎒 "+(if(english) "Group $group • " else "Kumpulan $group • ")+(if(english) period.optString(2).replace("Cuti Penggal","Term Break").replace("Cuti Pertengahan Tahun","Mid-year Break").replace("Cuti Akhir Tahun","Year-end Break") else period.optString(2)),color=if(group=="A") Color(0xFF9A5A00) else Color(0xFF245A9B),fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
                                 selectedEvents.forEach { Text("• "+it.title+(if(it.note.isBlank()) "" else " — "+it.note),color=Ink,fontSize=13.sp) }
                             }
                         }
@@ -282,11 +301,11 @@ private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String):
 }
 
 @Composable
-private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 220.dp,onSelect:(LocalDate)->Unit) {
+private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 220.dp,english:Boolean = false,onSelect:(LocalDate)->Unit) {
     val offset=month.atDay(1).dayOfWeek.value%7
     val days=(0 until offset).map< Int,LocalDate?>{null}+(1..month.lengthOfMonth()).map{month.atDay(it)}
     Column {
-        Row(Modifier.fillMaxWidth()){listOf("A","I","S","R","K","J","S").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)}}
+        Row(Modifier.fillMaxWidth()){(if (english) listOf("S","M","T","W","T","F","S") else listOf("A","I","S","R","K","J","S")).forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)}}
         LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.fillMaxWidth().height(gridHeight),userScrollEnabled=false) {
             gridItems(days){date->Box(Modifier.height(gridHeight / 6),contentAlignment=Alignment.Center){
                 if(date!=null) {
