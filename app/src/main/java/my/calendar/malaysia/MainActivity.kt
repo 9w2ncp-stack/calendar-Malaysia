@@ -17,6 +17,8 @@ import java.time.temporal.ChronoField
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -278,7 +280,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     val selectedEvents = events.filter { it.date == dateKey }
 
     MaterialTheme(colorScheme = lightColorScheme(primary=activeTheme.accent, onPrimary=if(themeId=="malam") Ink else Color.White, secondary=activeTheme.blue, onSecondary=Color.White, tertiary=activeTheme.gold, background=activeTheme.canvas, surface=activeTheme.surface, onSurface=Ink)) {
-        Scaffold(containerColor=Canvas, bottomBar={
+        Scaffold(containerColor=activeTheme.canvas, bottomBar={
             NavigationBar(containerColor=activeTheme.surface) {
                 listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Ingat","Reminders",english),ui("Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
                     NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
@@ -287,7 +289,42 @@ private fun KalendarMalaysiaApp(context: Context) {
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=12.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+            Column(
+                Modifier.fillMaxSize().padding(padding).padding(horizontal=12.dp)
+                    .drawBehind {
+                        // Corak geometri songket yang lembut di seluruh latar kandungan.
+                        val step = 52.dp.toPx()
+                        val motif = activeTheme.accent.copy(alpha = 0.075f)
+                        var y = step * 0.5f
+                        while (y < size.height) {
+                            var x = step * 0.5f
+                            while (x < size.width) {
+                                val r = 10.dp.toPx()
+                                drawLine(motif, Offset(x, y-r), Offset(x+r, y), strokeWidth=1.dp.toPx())
+                                drawLine(motif, Offset(x+r, y), Offset(x, y+r), strokeWidth=1.dp.toPx())
+                                drawLine(motif, Offset(x, y+r), Offset(x-r, y), strokeWidth=1.dp.toPx())
+                                drawLine(motif, Offset(x-r, y), Offset(x, y-r), strokeWidth=1.dp.toPx())
+                                // Titik emas di tengah memberi sentuhan tenunan songket.
+                                drawCircle(activeTheme.gold.copy(alpha=0.10f), radius=1.5.dp.toPx(), center=Offset(x,y))
+                                x += step
+                            }
+                            y += step
+                        }
+                        // Jalur lengkung halus di sisi sebagai aksen bunga raya abstrak.
+                        val floral = activeTheme.blue.copy(alpha = 0.035f)
+                        val radius = 34.dp.toPx()
+                        for (yCenter in listOf(size.height * 0.18f, size.height * 0.52f, size.height * 0.84f)) {
+                            val xCenter = if (yCenter == size.height * 0.52f) size.width else 0f
+                            for (i in 0 until 5) {
+                                val angle = (i * 72.0 * Math.PI / 180.0)
+                                val px = xCenter + kotlin.math.cos(angle).toFloat() * radius
+                                val py = yCenter + kotlin.math.sin(angle).toFloat() * radius
+                                drawCircle(floral, radius=12.dp.toPx(), center=Offset(px,py))
+                            }
+                        }
+                    }
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            ) {
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
