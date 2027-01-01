@@ -316,9 +316,9 @@ private fun KalendarMalaysiaApp(context: Context) {
     MaterialTheme(colorScheme = lightColorScheme(primary=activeTheme.accent, onPrimary=if(themeId=="malam") Ink else Color.White, secondary=activeTheme.blue, onSecondary=Color.White, tertiary=activeTheme.gold, background=activeTheme.canvas, surface=activeTheme.surface, onSurface=Ink)) {
         Scaffold(containerColor=activeTheme.canvas, bottomBar={
             NavigationBar(containerColor=activeTheme.surface) {
-                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Ingat","Reminders",english),ui("Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
+                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Ingat","Reminders",english),ui("Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english),ui("About","About",english)).forEachIndexed { i,label ->
                     NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
-                        Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.AccessTime,Icons.Default.Payments,Icons.Default.Settings)[i],null)
+                        Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.AccessTime,Icons.Default.Payments,Icons.Default.Settings,Icons.Default.Info)[i],null)
                     },label={Text(label,fontSize=9.sp,maxLines=1,softWrap=false,letterSpacing=(-0.25).sp)})
                 }
             }
@@ -634,7 +634,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             }
                         }
                     }
-                    else -> {
+                    5 -> {
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(ui("Paparan cuti","Holiday display",english),fontWeight=FontWeight.Bold,color=Ink)
@@ -692,6 +692,21 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text(ui("Direka untuk memudahkan semakan cuti Malaysia, cuti sekolah, acara peribadi, peringatan, waktu solat dan tarikh gaji dalam satu aplikasi.","Designed to help you check Malaysian holidays, school breaks, personal events, reminders, prayer times and payday dates in one app.",english),color=Muted,fontSize=12.sp)
                                 Text("Developer: @NCP",color=activeTheme.accent,fontWeight=FontWeight.Bold,fontSize=13.sp)
                                 Text("Versi 1.0.0 • Kalendar Malaysia",color=activeTheme.accent,fontSize=12.sp)
+                            }
+                        }
+                    }
+                    6 -> {
+                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(22.dp),verticalArrangement=Arrangement.spacedBy(12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                Text("🇲🇾",fontSize=42.sp)
+                                Text("KALENDAR MALAYSIA",color=activeTheme.blue,fontWeight=FontWeight.ExtraBold,fontSize=21.sp)
+                                Text(ui("Tentang aplikasi","About this app",english),color=Ink,fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                Text(ui("Satu tempat untuk menyemak kalendar Malaysia, cuti umum, cuti sekolah, acara peribadi, peringatan, waktu solat dan tarikh gaji.","One place to check the Malaysian calendar, public holidays, school breaks, personal events, reminders, prayer times and payday dates.",english),color=Muted,textAlign=TextAlign.Center,fontSize=13.sp)
+                                Divider()
+                                Text(ui("Dibangunkan oleh","Developed by",english),color=Muted,fontSize=12.sp)
+                                Text("@NCP",color=activeTheme.accent,fontWeight=FontWeight.ExtraBold,fontSize=24.sp)
+                                Text("Versi 1.0.0",color=Ink,fontWeight=FontWeight.SemiBold)
+                                Text(ui("Terima kasih kerana menggunakan Kalender Malaysia.","Thank you for using Kalender Malaysia.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
                             }
                         }
                     }
