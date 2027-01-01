@@ -1,21 +1,21 @@
 package my.calendar.malaysia
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,8 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -34,213 +37,182 @@ private val Ink = Color(0xFF14243A)
 private val Teal = Color(0xFF00A99A)
 private val Canvas = Color(0xFFF4F7F8)
 private val Muted = Color(0xFF788694)
+private val states = listOf("Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya")
+
+data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { KalendarMalaysiaApp() }
+        setContent { KalendarMalaysiaApp(this) }
     }
 }
 
+private fun loadEvents(context: Context): List<CalendarEvent> {
+    val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
+    return try {
+        val a = JSONArray(raw)
+        (0 until a.length()).map { val o = a.getJSONObject(it); CalendarEvent(o.getLong("id"),o.getString("date"),o.getString("title"),o.optString("note")) }
+    } catch (_: Exception) { emptyList() }
+}
+private fun saveEvents(context: Context, events: List<CalendarEvent>) {
+    val a = JSONArray()
+    events.forEach { e -> a.put(JSONObject().put("id",e.id).put("date",e.date).put("title",e.title).put("note",e.note)) }
+    context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("events",a.toString()).apply()
+}
+private fun loadHolidayData(context: Context): JSONObject? = try {
+    JSONObject(context.assets.open("calendar_2027.json").bufferedReader().use { it.readText() })
+} catch (_: Exception) { null }
+
 @Composable
-private fun KalendarMalaysiaApp() {
+private fun KalendarMalaysiaApp(context: Context) {
     var month by remember { mutableStateOf(YearMonth.now()) }
-    var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var selected by remember { mutableStateOf(LocalDate.now()) }
     var tab by remember { mutableIntStateOf(0) }
-    val locale = Locale("ms", "MY")
+    var state by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("state","Selangor") ?: "Selangor") }
+    var events by remember { mutableStateOf(loadEvents(context)) }
+    var showAdd by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("") }
+    var note by remember { mutableStateOf("") }
+    var showStates by remember { mutableStateOf(false) }
+    val locale = Locale("ms","MY")
+    val data = remember { loadHolidayData(context) }
+    val dateKey = selected.toString()
+    val holidayNames = remember(data) {
+        val a = data?.optJSONArray("holidays") ?: JSONArray()
+        (0 until a.length()).map { a.getJSONObject(it) }
+    }
+    val schoolBreaks = remember(data) {
+        val group = if (state in listOf("Kedah","Kelantan","Terengganu")) "A" else "B"
+        val a = data?.optJSONObject("schoolTerms")?.optJSONObject("breaks")?.optJSONArray(group) ?: JSONArray()
+        (0 until a.length()).map { a.getJSONArray(it) }
+    }
+    val selectedHolidays = holidayNames.filter { it.optString("date") == dateKey }
+    val selectedBreaks = schoolBreaks.filter { dateKey >= it.optString(0) && dateKey <= it.optString(1) }
+    val selectedEvents = events.filter { it.date == dateKey }
 
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Teal,
-            secondary = Ink,
-            background = Canvas,
-            surface = Color.White
-        )
-    ) {
-        Scaffold(
-            containerColor = Canvas,
-            bottomBar = {
-                NavigationBar(containerColor = Color.White) {
-                    val labels = listOf("Kalendar", "Acara", "Peringatan", "Tetapan")
-                    val icons = listOf(Icons.Default.CalendarMonth, Icons.Default.Event,
-                        Icons.Default.Notifications, Icons.Default.Settings)
-                    labels.forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = tab == index,
-                            onClick = { tab = index },
-                            icon = { Icon(icons[index], contentDescription = label) },
-                            label = { Text(label, fontSize = 10.sp) }
-                        )
-                    }
+    MaterialTheme(colorScheme = lightColorScheme(primary=Teal,secondary=Ink,background=Canvas,surface=Color.White)) {
+        Scaffold(containerColor=Canvas, bottomBar={
+            NavigationBar(containerColor=Color.White) {
+                listOf("Kalendar","Acara","Peringatan","Tetapan").forEachIndexed { i,label ->
+                    NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
+                        Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.Settings)[i],null)
+                    },label={Text(label,fontSize=10.sp)})
                 }
             }
-        ) { padding ->
-            Column(
-                modifier = Modifier.fillMaxSize().padding(padding)
-                    .padding(horizontal = 20.dp)
-            ) {
-                Spacer(Modifier.height(22.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        }) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=18.dp)) {
+                Spacer(Modifier.height(18.dp))
+                Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("KALENDAR MALAYSIA", color = Teal, fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text("Rancang hari anda.", color = Ink, fontSize = 25.sp,
-                            fontWeight = FontWeight.Bold)
+                        Text("KALENDAR MALAYSIA",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
+                        Text(listOf("Rancang hari anda.","Acara peribadi","Peringatan anda","Tetapan kalendar")[tab],color=Ink,fontSize=24.sp,fontWeight=FontWeight.Bold)
                     }
-                    Box(
-                        Modifier.size(44.dp).background(Ink, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.CalendarMonth, null, tint = Color.White)
-                    }
+                    Icon(Icons.Default.CalendarMonth,null,tint=Teal,modifier=Modifier.size(34.dp))
                 }
-                Spacer(Modifier.height(20.dp))
-                if (tab == 0) {
-                    Card(
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = Ink),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(20.dp)) {
-                            Text("HARI INI", color = Color(0xFF8ADBD2),
-                                fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.5.sp)
-                            Text(
-                                LocalDate.now().format(
-                                    java.time.format.DateTimeFormatter.ofPattern(
-                                        "EEEE, d MMMM yyyy", locale
-                                    )
-                                ).replaceFirstChar { it.uppercase(locale) },
-                                color = Color.White, fontSize = 19.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text("Kalendar • Cuti • Peristiwa Malaysia",
-                                color = Color(0xFFB9C8D4), fontSize = 12.sp)
+                Spacer(Modifier.height(14.dp))
+                when(tab) {
+                    0 -> {
+                        Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Ink),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text("HARI INI • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                                Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+                                Text("Kalendar • Cuti • Peristiwa Malaysia",color=Color(0xFFB9C8D4),fontSize=12.sp)
+                            }
                         }
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            month.month.getDisplayName(TextStyle.FULL, locale)
-                                .replaceFirstChar { it.uppercase(locale) } + " " + month.year,
-                            color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { month = month.minusMonths(1) }) { Text("‹", fontSize = 25.sp) }
-                        TextButton(onClick = { month = month.plusMonths(1) }) { Text("›", fontSize = 25.sp) }
-                    }
-                    CalendarGrid(month, selectedDate, locale) { selectedDate = it }
-                    Spacer(Modifier.height(14.dp))
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(
-                                selectedDate.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
-                                    .replaceFirstChar { it.uppercase(locale) },
-                                color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp
-                            )
-                            Spacer(Modifier.height(5.dp))
-                            Text("Belum ada acara untuk tarikh ini.",
-                                color = Muted, fontSize = 12.sp)
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(month.month.getDisplayName(TextStyle.FULL,locale).replaceFirstChar{it.uppercase(locale)}+" "+month.year,color=Ink,fontSize=19.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                            TextButton(onClick={month=month.minusMonths(1)}){Text("‹",fontSize=24.sp)}
+                            TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text("Hari ini")}
+                            TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
+                        CalendarGrid(month,selected,events,holidayNames){selected=it}
+                        Spacer(Modifier.height(8.dp))
+                        Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(13.dp)) {
+                                Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
+                                if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text("Tiada acara direkodkan.",color=Muted,fontSize=12.sp)
+                                selectedHolidays.forEach { Text("🇲🇾 "+it.optString("name"),color=Teal,fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
+                                selectedBreaks.forEach { Text("🎒 "+it.optString(2),color=Ink,fontSize=13.sp) }
+                                selectedEvents.forEach { Text("• "+it.title+(if(it.note.isBlank()) "" else " — "+it.note),color=Ink,fontSize=13.sp) }
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text("Tambah acara pada tarikh dipilih") }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Text("PINTASAN", color = Muted, fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    Spacer(Modifier.height(9.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickTile("Cuti umum", Modifier.weight(1f))
-                        QuickTile("Cuti sekolah", Modifier.weight(1f))
-                        QuickTile("Hijrah", Modifier.weight(1f))
+                    1 -> {
+                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text("Tambah acara")}
+                        LazyColumn { items(events.sortedBy{it.date}) { e ->
+                            EventCard(e,onDelete={events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
+                        } }
                     }
-                } else {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White)
-                    ) {
-                        Column(Modifier.padding(20.dp)) {
-                            Text(listOf("Kalendar", "Acara Malaysia", "Peringatan", "Tetapan")[tab],
-                                color = Ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                            Spacer(Modifier.height(8.dp))
-                            Text("Modul ini akan dibangunkan dalam fasa seterusnya.",
-                                color = Muted, fontSize = 13.sp)
+                    2 -> {
+                        Text("Peringatan acara",color=Ink,fontWeight=FontWeight.Bold)
+                        Text("Acara yang disimpan dipaparkan di sini. Peringatan notifikasi berjadual akan diaktifkan selepas modul alarm dan kebenaran Android diuji.",color=Muted)
+                        events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
+                    }
+                    else -> {
+                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text("Negeri kalendar",fontWeight=FontWeight.Bold,color=Ink)
+                                Text(state,color=Teal)
+                                TextButton(onClick={showStates=true}){Text("Pilih negeri / Wilayah Persekutuan")}
+                                Divider()
+                                Text("Data 2027",fontWeight=FontWeight.Bold,color=Ink)
+                                Text("Cuti umum dan cuti sekolah dipaparkan daripada fail data setempat. Tarikh perayaan Islam tertakluk pengisytiharan rasmi.",color=Muted,fontSize=12.sp)
+                                Divider()
+                                Text("Privasi & offline",fontWeight=FontWeight.Bold,color=Ink)
+                                Text("Acara peribadi disimpan pada telefon. Paparan kalendar asas tidak memerlukan internet.",color=Muted,fontSize=12.sp)
+                                Text("Versi 1.0.0 • Kalendar Malaysia",color=Teal,fontSize=12.sp)
+                            }
                         }
                     }
                 }
             }
         }
     }
+    if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text("Acara baharu")},text={
+        Column {
+            Text("Tarikh: $dateKey",color=Muted)
+            OutlinedTextField(value=title,onValueChange={title=it},label={Text("Nama acara")},singleLine=true)
+            OutlinedTextField(value=note,onValueChange={note=it},label={Text("Catatan (pilihan)")})
+        }
+    },confirmButton={TextButton(onClick={
+        if(title.isNotBlank()) { events=events+CalendarEvent(System.currentTimeMillis(),dateKey,title.trim(),note.trim());saveEvents(context,events) }
+        showAdd=false
+    }){Text("Simpan")}},dismissButton={TextButton(onClick={showAdd=false}){Text("Batal")}})
+    if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text("Pilih negeri")},text={
+        LazyColumn(Modifier.heightIn(max=360.dp)){items(states){s->Text(s,Modifier.fillMaxWidth().clickable{state=s;context.getSharedPreferences("calendar",0).edit().putString("state",s).apply();showStates=false}.padding(10.dp),color=Ink)}}},
+        confirmButton={TextButton(onClick={showStates=false}){Text("Tutup")}})
 }
 
 @Composable
-private fun CalendarGrid(
-    month: YearMonth,
-    selected: LocalDate,
-    locale: Locale,
-    onSelect: (LocalDate) -> Unit
-) {
-    val firstDayOffset = (month.atDay(1).dayOfWeek.value % 7)
-    val days = (0 until firstDayOffset).map<Int, LocalDate?> { null } +
-        (1..month.lengthOfMonth()).map { month.atDay(it) }
-    val weekdays = listOf("A", "I", "S", "R", "K", "J", "S")
+private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,onSelect:(LocalDate)->Unit) {
+    val offset=month.atDay(1).dayOfWeek.value%7
+    val days=(0 until offset).map< Int,LocalDate?>{null}+(1..month.lengthOfMonth()).map{month.atDay(it)}
     Column {
-        Row(Modifier.fillMaxWidth()) {
-            weekdays.forEach { day ->
-                Text(day, modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
-                    color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
-            modifier = Modifier.fillMaxWidth().height(258.dp),
-            userScrollEnabled = false
-        ) {
-            items(days) { date ->
-                Box(Modifier.height(43.dp), contentAlignment = Alignment.Center) {
-                    if (date != null) {
-                        val isSelected = date == selected
-                        val isToday = date == LocalDate.now()
-                        Box(
-                            Modifier.size(36.dp)
-                                .background(
-                                    when {
-                                        isSelected -> Teal
-                                        isToday -> Color(0xFFDDF4F1)
-                                        else -> Color.Transparent
-                                    }, CircleShape
-                                )
-                                .clickable { onSelect(date) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                date.dayOfMonth.toString(),
-                                color = if (isSelected) Color.White else Ink,
-                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                                fontSize = 13.sp
-                            )
-                        }
+        Row(Modifier.fillMaxWidth()){listOf("A","I","S","R","K","J","S").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)}}
+        LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.fillMaxWidth().height(258.dp),userScrollEnabled=false) {
+            gridItems(days){date->Box(Modifier.height(43.dp),contentAlignment=Alignment.Center){
+                if(date!=null) {
+                    val hasEvent=events.any{it.date==date.toString()}
+                    val hasHoliday=holidays.any{it.optString("date")==date.toString()}
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(37.dp).background(if(date==selected)Teal else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
+                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=13.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Normal)
+                        if(hasHoliday||hasEvent) Box(Modifier.size(4.dp).background(if(hasHoliday)Color(0xFFFFB547) else Teal,CircleShape))
                     }
                 }
-            }
+            }}
         }
+        Row(horizontalArrangement=Arrangement.spacedBy(14.dp)){Text("● Cuti umum",color=Color(0xFFB7791F),fontSize=10.sp);Text("● Acara sendiri",color=Teal,fontSize=10.sp)}
     }
 }
-
 @Composable
-private fun QuickTile(label: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Text(label, modifier = Modifier.padding(vertical = 13.dp, horizontal = 8.dp),
-            color = Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center)
+private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
+    Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
+        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)){Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold);Text(event.date+" • "+event.note,color=Muted,fontSize=11.sp)}
+            IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
+        }
     }
 }
