@@ -464,7 +464,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             if (zone != null) {
                 prayerZone = zone
                 context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",zone).apply()
-                gpsStatus = ui("Kawasan dikesan: ${prayerAreaName(zone)} • Zon $zone", "Detected area: ${prayerAreaName(zone)} • Zone $zone", english)
+                gpsStatus = ui("Kawasan dikesan: ${prayerAreaName(zone)} • Zon $zone", "Detected area: ${prayerAreaDisplay(zone,true)} • Zone $zone", english)
             } else gpsStatus = ui("Lokasi/zon tidak dapat dipastikan. Pilih zon secara manual.", "Could not confirm location/zone. Select the zone manually.", english)
             gpsBusy = false
         } else gpsStatus = ui("Kebenaran lokasi tidak diberikan. Pilihan zon manual masih tersedia.", "Location permission was not granted. Manual zone selection remains available.", english)
@@ -619,7 +619,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                     1 -> {
                         Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text(ui("Tambah acara","Add event",english))}
                         events.sortedBy { it.date }.forEach { e ->
-                            EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
+                            EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
                         }
                     }
                     2 -> {
@@ -665,7 +665,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                             Icon(Icons.Default.LocationOn,null,tint=Color(0xFFFFC928))
                                         }
                                         Text(ui("Jadual e-Solat JAKIM mengikut zon pilihan anda.","JAKIM e-Solat schedule based on your selected zone.",english),color=Color(0xFFB9D7EE),fontSize=12.sp)
-                                        Text("${prayerAreaName(prayerZone)} • $prayerZone",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
+                                        Text("${prayerAreaDisplay(prayerZone,english)} • $prayerZone",color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
                                     }
                                 }
                                 Button(onClick={
@@ -864,7 +864,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Text(ui("Ketepatan masa masih bergantung pada tetapan bateri dan kebenaran Android.","Delivery timing still depends on Android battery settings and permissions.",english),color=Muted,fontSize=10.sp)
                         }
                         section("Waktu Solat","Waktu Solat","Zon GPS, pilihan kawasan dan jadual JAKIM.") {
-                            Text(ui("Zon semasa: $prayerZone • ${prayerAreaName(prayerZone)}","Current zone: $prayerZone • ${prayerAreaName(prayerZone)}",english),color=Ink,fontWeight=FontWeight.SemiBold)
+                            Text(ui("Zon semasa: $prayerZone • ${prayerAreaName(prayerZone)}","Current zone: $prayerZone • ${prayerAreaDisplay(prayerZone,true)}",english),color=Ink,fontWeight=FontWeight.SemiBold)
                             Button(onClick={tab=3},modifier=Modifier.fillMaxWidth()){Text(ui("Buka waktu solat dan GPS","Open prayer times and GPS",english))}
                             Text(ui("Jadual menggunakan e-Solat JAKIM; cache digunakan apabila tiada rangkaian.","Schedules use JAKIM e-Solat; cache is used offline.",english),color=Muted,fontSize=11.sp)
                         }
@@ -934,7 +934,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 OutlinedButton(onClick={categoryMenu=true},modifier=Modifier.fillMaxWidth()) { Text(eventCategoryLabel(eventCategory,english),modifier=Modifier.weight(1f)); Text("▾") }
                 DropdownMenu(expanded=categoryMenu,onDismissRequest={categoryMenu=false}) {
                     listOf("birthday","wedding","meeting","other").forEach { key ->
-                        DropdownMenuItem(text={Text(eventCategoryLabel(key))},onClick={eventCategory=key;categoryMenu=false})
+                        DropdownMenuItem(text={Text(eventCategoryLabel(key,english))},onClick={eventCategory=key;categoryMenu=false})
                     }
                 }
             }
@@ -974,6 +974,10 @@ private fun eventCategoryLabel(category:String,english:Boolean=false):String = w
     "wedding" -> if(english) "💍 Wedding" else "💍 Perkahwinan"
     "meeting" -> if(english) "🤝 Meeting" else "🤝 Mesyuarat"
     else -> if(english) "📌 Other" else "📌 Lain-lain"
+}
+private fun prayerAreaDisplay(zone:String,english:Boolean):String {
+    val area=prayerAreaName(zone)
+    return if(!english) area else area.replace(" dan "," and ").replace("Pulau ","Island ").replace("Gunung ","Mount ").replace("kawasan berkaitan","surrounding areas").replace("Kuala Lumpur dan Putrajaya","Kuala Lumpur and Putrajaya")
 }
 private fun stateNameEnglish(state:String):String = when(state) {
     "Semua Negeri" -> "All states"
@@ -1100,7 +1104,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
     }
 }
 @Composable
-private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
+private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,english:Boolean=false) {
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
