@@ -576,12 +576,16 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text(ui("Kalendar • Cuti • Peristiwa Malaysia","Calendar • Holidays • Malaysian events",english),color=Color(0xFFB9C8D4),fontSize=12.sp)
                             }
                         }
-                        Row(Modifier.height(38.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text(month.month.getDisplayName(TextStyle.FULL,locale).replaceFirstChar{it.uppercase(locale)}+" "+month.year,color=Ink,fontSize=19.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            TextButton(onClick={month=month.minusMonths(1)}){Text("‹",fontSize=24.sp)}
-                            TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
-                            TextButton(onClick={android.app.DatePickerDialog(context,{_,y,m,d->selected=LocalDate.of(y,m+1,d);month=YearMonth.from(selected)},month.year,month.monthValue-1,selected.dayOfMonth).show()}){Text(ui("Sasar tarikh","Jump",english))}
-                            TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
+                        Column(Modifier.fillMaxWidth().padding(top=3.dp,bottom=2.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Text(month.month.getDisplayName(TextStyle.FULL,locale).replaceFirstChar{it.uppercase(locale)}+" "+month.year,color=Ink,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=1,softWrap=false,modifier=Modifier.weight(1f))
+                                IconButton(onClick={month=month.minusMonths(1)},modifier=Modifier.size(40.dp)){Text("‹",fontSize=27.sp,color=Teal)}
+                                IconButton(onClick={month=month.plusMonths(1)},modifier=Modifier.size(40.dp)){Text("›",fontSize=27.sp,color=Teal)}
+                            }
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+                                TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
+                                TextButton(onClick={android.app.DatePickerDialog(context,{_,y,m,d->selected=LocalDate.of(y,m+1,d);month=YearMonth.from(selected)},month.year,month.monthValue-1,selected.dayOfMonth).show()}){Text(ui("Sasar tarikh","Jump",english))}
+                            }
                         }
                         CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=336.dp,english=english,dayTextColor=if(themeId=="malam") Color(0xFFF4F7FB) else Ink,selectedColor=activeTheme.accent,state=state){selected=it}
                         Spacer(Modifier.height(4.dp))
@@ -789,25 +793,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Button(onClick={salaryDay.toIntOrNull()?.takeIf{it in 1..31}?.let{context.getSharedPreferences("calendar",0).edit().putInt("private_salary_day",it).apply()}},modifier=Modifier.fillMaxWidth()) { Text(ui("Simpan tarikh gaji sendiri","Save custom payday",english)) }
                                 Text(ui("Sumber jadual penjawat awam: JANM. Data disegerakkan automatik apabila fail tahun berkenaan diterbitkan.","Public service salary source: JANM. Data syncs automatically when the relevant yearly file is published.",english),color=Muted,fontSize=10.sp)
                                 Divider()
-                                Text(ui("PERKESO / SOCSO","PERKESO / SOCSO",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
-                                Text(ui("PERLINDUNGAN KESELAMATAN SOSIAL","SOCIAL SECURITY PROTECTION",english),fontWeight=FontWeight.Bold,color=activeTheme.accent,fontSize=12.sp)
-                                Text(ui("PERKESO menyediakan perlindungan dan faedah kepada pekerja yang layak. Kelayakan sebenar tertakluk kepada kategori pekerjaan, caruman dan syarat skim.","PERKESO provides protection and benefits to eligible workers. Actual eligibility depends on employment category, contributions and scheme conditions.",english),color=Muted,fontSize=12.sp)
-                                Spacer(Modifier.height(4.dp))
-                                Text(ui("1. LINDUNG PEKERJA","1. EMPLOYEE PROTECTION",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
-                                Text(ui("• Bencana pekerjaan: kemalangan semasa bekerja, perjalanan berkaitan kerja dan penyakit khidmat.\n• Skim Keilatan: perlindungan bagi keilatan atau kematian akibat sebab yang tidak berkaitan pekerjaan.","• Employment injury: workplace accidents, work-related commuting accidents and occupational diseases.\n• Invalidity Scheme: protection for invalidity or death unrelated to employment.",english),color=Muted,fontSize=12.sp)
-                                Text(ui("2. LINDUNG KERJAYA (SIP)","2. EMPLOYMENT INSURANCE (EIS)",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
-                                Text(ui("Bantuan penggantian pendapatan dan sokongan mencari pekerjaan bagi orang berinsurans yang kehilangan pekerjaan dan memenuhi syarat.","Income replacement and job-search support for insured persons who lose employment and meet the eligibility conditions.",english),color=Muted,fontSize=12.sp)
-                                Text(ui("3. LINDUNG 24 JAM","3. 24-HOUR PROTECTION",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
-                                Text(ui("Perlindungan kemalangan bukan bencana kerja untuk pekerja yang layak. Semak tarikh kuat kuasa dan syarat terkini di portal rasmi.","Non-employment accident protection for eligible workers. Check the effective date and current conditions on the official portal.",english),color=Muted,fontSize=12.sp)
-                                Text(ui("4. CARUMAN & KELAYAKAN","4. CONTRIBUTIONS & ELIGIBILITY",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=14.sp)
-                                Text(ui("Kadar caruman bergantung pada skim, gaji dan kategori pekerja. Semak jadual rasmi PERKESO; aplikasi ini tidak mengira atau mengesahkan kelayakan tuntutan.","Contribution rates depend on scheme, salary and worker category. Check PERKESO's official schedule; this app does not calculate or verify claim eligibility.",english),color=Muted,fontSize=12.sp)
-                                val perkesoLinks = LocalUriHandler.current
-                                Text(ui("PAUTAN RASMI PERKESO","OFFICIAL PERKESO LINKS",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=13.sp)
-                                TextButton(onClick={perkesoLinks.openUri("https://www.perkeso.gov.my/")}) { Text(ui("Laman utama PERKESO","PERKESO official website",english)) }
-                                TextButton(onClick={perkesoLinks.openUri("https://perkeso.gov.my/perkhidmatan-kami/perlindungan/insurans-pekerjaan.html")}) { Text(ui("SIP / LINDUNG KERJAYA","EIS / LINDUNG KERJAYA",english)) }
-                                TextButton(onClick={perkesoLinks.openUri("https://perkeso.gov.my/perkhidmatan-kami/majikan-pekerja/caruman")}) { Text(ui("Kadar dan jadual caruman","Contribution rates and schedule",english)) }
-                                TextButton(onClick={perkesoLinks.openUri("https://www.perkeso.gov.my/perkhidmatan-kami/perlindungan/skim-keilatan.html.html")}) { Text(ui("Skim Keilatan","Invalidity Scheme",english)) }
-                                Text(ui("Nota: PERKESO bukan jadual gaji bulanan tetap seperti JANM. Tarikh bayaran faedah bergantung pada jenis tuntutan dan proses kelulusan; tiada tarikh bulanan tetap dipaparkan di sini.","Note: PERKESO is not a fixed monthly payday schedule like JANM. Benefit payment dates depend on claim type and approval process; no fixed monthly date is shown here.",english),color=Muted,fontSize=11.sp)
+
                             }
                         }
                     }
@@ -820,6 +806,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 onToggle={expandedSettingsSection=if(expandedSettingsSection==key) "" else key},
                                 content=body
                             )
+                            Spacer(Modifier.height(10.dp))
                         }
                         section("Kalendar & Cuti","Kalendar & Cuti","Pilihan negeri, cuti umum dan cuti sekolah.") {
                             Text("Negeri dipilih: $state",color=Teal,fontWeight=FontWeight.SemiBold)
@@ -863,10 +850,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Button(onClick={tab=3},modifier=Modifier.fillMaxWidth()){Text(ui("Buka waktu solat dan GPS","Open prayer times and GPS",english))}
                             Text(ui("Jadual menggunakan e-Solat JAKIM; cache digunakan apabila tiada rangkaian.","Schedules use JAKIM e-Solat; cache is used offline.",english),color=Muted,fontSize=11.sp)
                         }
-                        section("Gaji & Kewangan","Gaji & Kewangan","Gaji JANM, pencen KWAP, cukai HASiL dan maklumat PERKESO.") {
+                        section("Gaji & Kewangan","Gaji & Kewangan","Gaji JANM, pencen KWAP dan tarikh pembayaran sendiri.") {
                             Button(onClick={tab=4},modifier=Modifier.fillMaxWidth()){Text(ui("Buka jadual gaji & kewangan","Open salary & finance",english))}
-                            Text(ui("PERKESO tidak mempunyai tarikh bayaran bulanan tetap seperti gaji JANM. Tiada tarikh bayaran rekaan akan dipaparkan.","PERKESO does not have a fixed monthly payday like JANM. No invented payment dates will be shown.",english),color=Muted,fontSize=11.sp)
-                            Text("Sumber semakan: JANM • KWAP • HASiL",color=Muted,fontSize=10.sp)
+                            Text("Sumber jadual penjawat awam: JANM",color=Muted,fontSize=10.sp)
                         }
                         section("Tema & Bahasa","Tema & Bahasa","Bahasa Melayu, English dan tema visual.") {
                             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -959,21 +945,21 @@ private fun SettingsAccordionSection(
     onToggle:()->Unit,
     content:@Composable ColumnScope.()->Unit
 ) {
-    Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+    Card(shape=RoundedCornerShape(20.dp),modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MalaysiaSurface),elevation=CardDefaults.cardElevation(defaultElevation=1.dp)) {
         Column(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().clickable(onClick=onToggle).padding(horizontal=15.dp,vertical=14.dp),
+                Modifier.fillMaxWidth().clickable(onClick=onToggle).padding(horizontal=17.dp,vertical=16.dp),
                 verticalAlignment=Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                    Text(title,color=MalaysiaBlue,fontWeight=FontWeight.Bold,fontSize=14.sp)
-                    Text(summary,color=Muted,fontSize=11.sp)
+                    Text(title,color=MalaysiaBlue,fontWeight=FontWeight.Bold,fontSize=15.sp)
+                    Text(summary,color=Muted,fontSize=12.sp,lineHeight=18.sp)
                 }
                 Text(if(expanded) "−" else "+",color=Teal,fontSize=22.sp,fontWeight=FontWeight.Bold)
             }
             if(expanded) {
                 Divider()
-                Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
+                Column(Modifier.fillMaxWidth().padding(horizontal=17.dp,vertical=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp),content=content)
             }
         }
     }
