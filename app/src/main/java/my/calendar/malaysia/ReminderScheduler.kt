@@ -1,0 +1,93 @@
+package my.calendar.malaysia
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import org.json.JSONArray
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+object ReminderScheduler {
+    const val CHANNEL_ID = "calendar_event_reminders"
+
+    fun schedule(context: Context, id: Long, date: String, time: String, title: String, note: String) {
+        val trigger = runCatching {
+            LocalDateTime.parse("${date}T${time}:00").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        }.getOrNull() ?: return
+        if (trigger <= System.currentTimeMillis()) return
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            putExtra("id", id); putExtra("title", title); putExtra("note", note)
+        }
+        val pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+    }
+
+    fun cancel(context: Context, id: Long) {
+        val intent = Intent(context, ReminderReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        pending.cancel()
+    }
+
+    fun rescheduleAll(context: Context) {
+        val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
+        runCatching {
+            val rows = JSONArray(raw)
+            for (i in 0 until rows.length()) {
+                val item = rows.getJSONObject(i)
+                schedule(context, item.getLong("id"), item.getString("date"),
+                    item.optString("time", "09:00"), item.getString("title"), item.optString("note"))
+            }
+        }
+    }
+
+    fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(CHANNEL_ID, "Peringatan acara", NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = "Peringatan untuk acara yang disimpan dalam Kalendar Malaysia" }
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+}
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        ReminderScheduler.ensureChannel(context)
+        val id = intent.getLongExtra("id", 0L)
+        val title = intent.getStringExtra("title") ?: "Peringatan acara"
+        val note = intent.getStringExtra("note").orEmpty()
+        val openApp = PendingIntent.getActivity(context, id.hashCode(),
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(note.ifBlank { "Peringatan acara anda telah tiba." })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(note.ifBlank { "Peringatan acara anda telah tiba." }))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openApp)
+            .build()
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            manager.notify(id.hashCode(), notification)
+        }
+    }
+}
+
+class ReminderBootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            ReminderScheduler.rescheduleAll(context)
+        }
+    }
+}
