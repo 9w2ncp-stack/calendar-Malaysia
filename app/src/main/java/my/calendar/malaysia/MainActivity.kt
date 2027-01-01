@@ -357,6 +357,8 @@ private fun KalendarMalaysiaApp(context: Context) {
             require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
             require(eventList.map { it.id }.distinct().size==eventList.size) { "Backup mengandungi ID acara pendua." }
 
+            val previousEvents = loadEvents(context)
+            val previousEventIds = previousEvents.map { it.id }.toSet()
             val snapshots=names.associateWith { name -> context.getSharedPreferences(name,Context.MODE_PRIVATE).all.mapValues { (_,value) -> value ?: error("Nilai kosong dalam tetapan: $name") } }
             val snapshotJson=JSONObject().put("savedAt",System.currentTimeMillis())
             names.forEach { name ->
@@ -397,14 +399,16 @@ private fun KalendarMalaysiaApp(context: Context) {
                 names.forEach { name -> runCatching { writeStore(name,snapshots.getValue(name)) } }
                 throw failure
             }
+            previousEventIds.filterNot { oldId -> eventList.any { it.id == oldId } }.forEach { ReminderScheduler.cancel(context,it) }
             events=eventList
-            eventList.forEach { ReminderScheduler.schedule(context,it.id,it.date,it.time,it.title,it.note) }
+            ReminderScheduler.rescheduleAll(context)
             state=context.getSharedPreferences("calendar",0).getString("state","Semua Negeri") ?: "Semua Negeri"
             english=context.getSharedPreferences("calendar",0).getBoolean("english",false)
             themeId=context.getSharedPreferences("calendar",0).getString("theme_id","jalur") ?: "jalur"
+            salaryDay=context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()
             prayerZone=context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01"
         }.onSuccess {
-            backupStatus="Restore berjaya. Snapshot sebelum restore disimpan dalam storan dalaman; peringatan acara dipasang semula."
+            backupStatus="Restore berjaya. Snapshot sebelum restore disimpan dalam storan dalaman; alarm lama dibatalkan dan peringatan baharu dipasang semula."
         }.onFailure { backupStatus="Restore gagal: ${it.message}" }
     }
     LaunchedEffect(prayerZone) {
@@ -584,7 +588,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                     1 -> {
                         Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text(ui("Tambah acara","Add event",english))}
                         events.sortedBy { it.date }.forEach { e ->
-                            EventCard(e,onDelete={events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
+                            EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
                         }
                     }
                     2 -> {
