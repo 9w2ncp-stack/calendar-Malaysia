@@ -273,7 +273,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                     }
                     2 -> {
                         Text(ui("Peringatan acara","Event reminders",english),color=Ink,fontWeight=FontWeight.Bold)
-                        Text("Acara yang disimpan dipaparkan di sini. Peringatan notifikasi berjadual akan diaktifkan selepas modul alarm dan kebenaran Android diuji.",color=Muted)
+                        Text(ui("Acara yang disimpan dipaparkan di sini. Peringatan notifikasi berjadual akan diaktifkan selepas modul alarm dan kebenaran Android diuji.","Saved events appear here. Scheduled notifications will be enabled after alarm and Android permission testing.",english),color=Muted)
                         events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
                     }
                     3 -> {
@@ -286,11 +286,11 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 val todayPrayer = PrayerTimesRepository.today(prayerRows, LocalDate.now())
                                 if (todayPrayer == null) Text(ui("Waktu solat belum diterima. Semak internet dan kod zon. Data cache digunakan jika tersedia.","Prayer times are unavailable. Check internet and zone code. Cached data is used when available.",english),color=Muted)
                                 else {
-                                    Text(ui("Tarikh: ","Date: ")+todayPrayer.date,color=Teal,fontWeight=FontWeight.SemiBold)
+                                    Text(ui("Tarikh: ","Date: ",english)+todayPrayer.date,color=Teal,fontWeight=FontWeight.SemiBold)
                                     listOf(ui("Imsak","Imsak",english) to todayPrayer.imsak,ui("Subuh","Fajr",english) to todayPrayer.fajr,ui("Syuruk","Sunrise",english) to todayPrayer.syuruk,ui("Zohor","Dhuhr",english) to todayPrayer.dhuhr,ui("Asar","Asr",english) to todayPrayer.asr,ui("Maghrib","Maghrib",english) to todayPrayer.maghrib,ui("Isyak","Isha",english) to todayPrayer.isha).forEach { (name,time) ->
                                         Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween) { Text(name,color=Ink); Text(time.ifBlank{"—"},color=Teal,fontWeight=FontWeight.Bold) }
                                     }
-                                    Text(ui("Hijri: ","Hijri: ")+todayPrayer.hijri,color=Muted,fontSize=12.sp)
+                                    Text(ui("Hijri: ","Hijri: ",english)+todayPrayer.hijri,color=Muted,fontSize=12.sp)
                                 }
                                 TextButton(onClick={ prayerRows=PrayerTimesRepository.cached(context,prayerZone,YearMonth.now()) }) { Text(ui("Muat semula","Refresh",english)) }
                             }
