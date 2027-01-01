@@ -20,33 +20,49 @@ object ReminderScheduler {
         val trigger = runCatching {
             LocalDateTime.parse("${date}T${time}:00").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }.getOrNull() ?: return
-        if (trigger <= System.currentTimeMillis()) return
-        val intent = Intent(context, ReminderReceiver::class.java).apply {
-            putExtra("id", id); putExtra("title", title); putExtra("note", note)
-        }
-        val pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pending = pendingIntent(context, id, title, note)
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (trigger <= System.currentTimeMillis()) {
+            alarm.cancel(pending)
+            pending.cancel()
+            return
+        }
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
     }
 
-    fun cancel(context: Context, id: Long) {
-        val intent = Intent(context, ReminderReceiver::class.java)
-        val pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
+    private fun pendingIntent(context: Context, id: Long, title: String = "", note: String = ""): PendingIntent {
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            putExtra("id", id); putExtra("title", title); putExtra("note", note)
+        }
+        return PendingIntent.getBroadcast(context, id.hashCode(), intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    fun cancel(context: Context, id: Long) {
+        val pending = pendingIntent(context, id)
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
         pending.cancel()
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(id.hashCode())
     }
 
     fun rescheduleAll(context: Context) {
         val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
         runCatching {
             val rows = JSONArray(raw)
+            val activeIds = (0 until rows.length()).mapNotNull { index ->
+                runCatching { rows.getJSONObject(index).getLong("id") }.getOrNull()
+            }.toSet()
             for (i in 0 until rows.length()) {
                 val item = rows.getJSONObject(i)
                 schedule(context, item.getLong("id"), item.getString("date"),
                     item.optString("time", "09:00"), item.getString("title"), item.optString("note"))
             }
+            // Cancel stale alarms for events previously scheduled but no longer present
+            // only when their IDs are tracked in the scheduler ledger.
+            val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
+            val oldIds = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }
+            (oldIds - activeIds).forEach { cancel(context, it) }
+            prefs.edit().putStringSet("scheduled_ids", activeIds.map { it.toString() }.toSet()).apply()
         }
     }
 
@@ -81,6 +97,10 @@ class ReminderReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             manager.notify(id.hashCode(), notification)
         }
+        val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
+        val ids = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        ids.remove(id.toString())
+        prefs.edit().putStringSet("scheduled_ids", ids).apply()
     }
 }
 
