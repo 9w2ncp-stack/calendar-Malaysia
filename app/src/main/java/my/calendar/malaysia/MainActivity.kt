@@ -456,8 +456,84 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Spacer(Modifier.width(8.dp)); Text(ui("Kesan zon solat melalui GPS","Detect prayer zone with GPS",english))
                                 }
                                 Text(gpsStatus,color=Muted,fontSize=11.sp)
-                                OutlinedTextField(value=prayerZone,onValueChange={ prayerZone=it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(5); context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",prayerZone).apply() },label={Text(ui("Kod zon manual (contoh SGR01)","Manual zone code (e.g. SGR01)",english))},singleLine=true,modifier=Modifier.fillMaxWidth())
-                                Button(onClick={refreshScope.launch{prayerRows=PrayerTimesRepository.refresh(context,prayerZone,YearMonth.now())}},modifier=Modifier.fillMaxWidth()) { Text(ui("Gunakan zon manual","Apply manual zone",english)) }
+                                var showMalaysiaZonePicker by remember { mutableStateOf(false) }
+                                val malaysiaPrayerZones = listOf(
+                                    "JHR01" to "Pulau Aur dan Pulau Pemanggil",
+                                    "JHR02" to "Johor Bahru, Kota Tinggi dan Kulai",
+                                    "JHR03" to "Kluang dan Pontian",
+                                    "JHR04" to "Batu Pahat, Muar, Segamat, Gemas dan Tangkak",
+                                    "KDH01" to "Kota Setar, Kubang Pasu dan Pokok Sena",
+                                    "KDH02" to "Kuala Muda, Yan dan Pendang",
+                                    "KDH03" to "Padang Terap dan Sik",
+                                    "KDH04" to "Baling",
+                                    "KDH05" to "Bandar Baharu dan Kulim",
+                                    "KDH06" to "Langkawi",
+                                    "KDH07" to "Puncak Gunung Jerai",
+                                    "KTN01" to "Kota Bharu, Bachok, Pasir Puteh dan kawasan berkaitan",
+                                    "MLK01" to "Melaka",
+                                    "NGS01" to "Jempol dan Tampin",
+                                    "NGS02" to "Port Dickson, Seremban dan Kuala Pilah",
+                                    "NGS03" to "Jelebu dan Rembau",
+                                    "PHG01" to "Pulau Tioman",
+                                    "PHG02" to "Kuantan, Pekan dan Muadzam Shah",
+                                    "PHG03" to "Jerantut, Temerloh, Maran, Bera dan Chenor",
+                                    "PHG04" to "Bentong, Raub dan Kuala Lipis",
+                                    "PHG05" to "Genting Sempah, Janda Baik dan Bukit Tinggi",
+                                    "PHG06" to "Cameron Highlands",
+                                    "PNG01" to "Pulau Pinang",
+                                    "PRK01" to "Tapah, Slim River dan Tanjung Malim",
+                                    "PRK02" to "Ipoh, Batu Gajah, Kampar dan kawasan berkaitan",
+                                    "PRK03" to "Sungai Siput, Kuala Kangsar dan kawasan berkaitan",
+                                    "PRK04" to "Taiping, Bagan Serai dan Parit Buntar",
+                                    "PRK05" to "Teluk Intan, Bagan Datuk dan kawasan berkaitan",
+                                    "PRK06" to "Manjung, Pulau Pangkor dan kawasan berkaitan",
+                                    "PRK07" to "Lenggong, Pengkalan Hulu dan Grik",
+                                    "PLS01" to "Perlis",
+                                    "SGR01" to "Gombak, Petaling, Sepang, Hulu Langat, Hulu Selangor dan Shah Alam",
+                                    "SGR02" to "Sabak Bernam dan Kuala Selangor",
+                                    "SGR03" to "Klang dan Kuala Langat",
+                                    "SWK01" to "Limbang dan Lawas",
+                                    "SWK02" to "Miri, Niah, Bekenu dan Sibuti",
+                                    "SWK03" to "Bintulu, Tatau dan Sebauh",
+                                    "SWK04" to "Sibu, Mukah, Dalat dan kawasan berkaitan",
+                                    "SWK05" to "Kapit dan Belaga",
+                                    "SWK06" to "Sarikei, Bintangor dan kawasan berkaitan",
+                                    "SWK07" to "Samarahan, Simunjan dan Serian",
+                                    "SWK08" to "Kuching, Bau dan Lundu",
+                                    "SWK09" to "Sri Aman, Betong dan kawasan berkaitan",
+                                    "SBH01" to "Sandakan, B 실 dan kawasan timur laut",
+                                    "SBH02" to "Beluran, Telupid dan kawasan berkaitan",
+                                    "SBH03" to "Lahad Datu, Kunak dan kawasan berkaitan",
+                                    "SBH04" to "Tawau, Semporna dan kawasan berkaitan",
+                                    "SBH05" to "Kudat, Kota Marudu dan Pitas",
+                                    "SBH06" to "Kota Kinabalu, Penampang, Papar, Ranau dan kawasan berkaitan",
+                                    "TRG01" to "Kuala Terengganu, Marang dan Kuala Nerus",
+                                    "TRG02" to "Besut dan Setiu",
+                                    "TRG03" to "Hulu Terengganu",
+                                    "TRG04" to "Dungun dan Kemaman",
+                                    "WLY01" to "Kuala Lumpur dan Putrajaya",
+                                    "LBN01" to "Labuan"
+                                )
+                                OutlinedButton(onClick={showMalaysiaZonePicker=true},modifier=Modifier.fillMaxWidth()) {
+                                    Text(ui("Pilih kawasan Malaysia • $prayerZone","Select Malaysian area • $prayerZone",english),color=activeTheme.accent)
+                                }
+                                if (showMalaysiaZonePicker) AlertDialog(
+                                    onDismissRequest={showMalaysiaZonePicker=false},
+                                    title={Text(ui("Pilih kawasan waktu solat Malaysia","Choose Malaysian prayer-time area",english),color=Ink)},
+                                    text={LazyColumn(Modifier.heightIn(max=420.dp)){items(malaysiaPrayerZones){ (code,area) ->
+                                        Column(Modifier.fillMaxWidth().clickable {
+                                            prayerZone=code
+                                            context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",code).apply()
+                                            showMalaysiaZonePicker=false
+                                            refreshScope.launch { prayerRows=PrayerTimesRepository.refresh(context,code,YearMonth.now()) }
+                                        }.padding(vertical=9.dp,horizontal=8.dp)) {
+                                            Text(area,color=Ink,fontWeight=FontWeight.Medium,fontSize=14.sp)
+                                            Text(code,color=activeTheme.accent,fontSize=12.sp)
+                                        }
+                                        Divider()
+                                    }}},
+                                    confirmButton={TextButton(onClick={showMalaysiaZonePicker=false}){Text(ui("Tutup","Close",english))}}
+                                )
                                 Spacer(Modifier.height(8.dp))
                                 val todayPrayer = PrayerTimesRepository.today(prayerRows, LocalDate.now())
                                 if (todayPrayer == null) Text(ui("Waktu solat belum diterima. Semak internet dan kod zon. Data cache digunakan jika tersedia.","Prayer times are unavailable. Check internet and zone code. Cached data is used when available.",english),color=Muted)
