@@ -192,7 +192,7 @@ private suspend fun refreshHolidayData(context: Context, year: Int): JSONObject?
             val json = connection.inputStream.bufferedReader().use { it.readText() }
             val parsed = JSONObject(json)
             if (parsed.optInt("year") != year) return@withContext null
-            context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("calendar_data_$year", json).apply()
+            context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("calendar_data_$year", json).putLong("calendar_updated_$year", System.currentTimeMillis()).apply()
             parsed
         } finally { connection.disconnect() }
     } catch (_: Exception) { null }
@@ -283,6 +283,10 @@ private fun KalendarMalaysiaApp(context: Context) {
     val locale = if (english) Locale.UK else Locale("ms","MY")
     var data by remember { mutableStateOf(loadHolidayData(context, YearMonth.now().year)) }
     var dataUpdated by remember { mutableStateOf(false) }
+    LaunchedEffect(month.year) {
+        data = loadHolidayData(context, month.year)
+        refreshHolidayData(context, month.year)?.let { data = it; dataUpdated = true }
+    }
     var refreshRunning by remember { mutableStateOf(false) }
     var refreshStatus by remember { mutableStateOf("Kemas kini automatik semasa aplikasi dibuka.") }
     var lastRefresh by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("last_manual_refresh", "") ?: "") }
@@ -615,9 +619,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                                 Text("💳  "+ui("GAJI & KEWANGAN","PAYDAY & FINANCE",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=12.sp)
-                                Text(ui("Tarikh gaji penjawat awam 2027","Public service salary dates 2027",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=19.sp)
+                                Text(ui("Tarikh gaji penjawat awam ${YearMonth.now().year}","Public service salary dates ${YearMonth.now().year}",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=19.sp)
                                 Text(ui("Jadual rasmi JANM. Tarikh sektor swasta perlu ditetapkan mengikut majikan.","Official JANM schedule. Private-sector paydays must be set according to the employer.",english),color=Muted,fontSize=12.sp)
                                 val payments = salaryData?.optJSONArray("payments") ?: JSONArray()
+                                if (payments.length() == 0) Text(ui("Jadual rasmi bagi tahun ini belum tersedia. Data akan dikemas kini apabila sumber JANM diterbitkan.","The official schedule for this year is not available yet. Data will update when JANM publishes it.",english),color=Muted,fontSize=12.sp)
                                 (0 until payments.length()).forEach { i ->
                                     val item=payments.optJSONObject(i) ?: JSONObject()
                                     Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -632,7 +637,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 if (customDay != null) Text(ui("Hari gaji pilihan: $customDay haribulan setiap bulan.","Selected payday: day $customDay of each month.",english),color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
                                 OutlinedTextField(value=salaryDay,onValueChange={salaryDay=it.filter(Char::isDigit).take(2)},label={Text(ui("Hari dalam bulan","Day of month",english))},singleLine=true)
                                 Button(onClick={salaryDay.toIntOrNull()?.takeIf{it in 1..31}?.let{context.getSharedPreferences("calendar",0).edit().putInt("private_salary_day",it).apply()}},modifier=Modifier.fillMaxWidth()) { Text(ui("Simpan tarikh gaji sendiri","Save custom payday",english)) }
-                                Text(ui("Sumber jadual penjawat awam: JANM / SPANM Bil. 5 Tahun 2026.","Public service schedule source: JANM / Circular No. 5 of 2026.",english),color=Muted,fontSize=10.sp)
+                                Text(ui("Sumber jadual penjawat awam: JANM. Data disegerakkan automatik apabila fail tahun berkenaan diterbitkan.","Public service salary source: JANM. Data syncs automatically when the relevant yearly file is published.",english),color=Muted,fontSize=10.sp)
                             }
                         }
                     }
