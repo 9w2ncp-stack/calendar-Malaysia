@@ -205,10 +205,7 @@ private fun KalendarMalaysiaApp(context: Context) {
         }
     }
     val selectedHolidays = holidayNames.filter { h ->
-        val scope = h.optString("scope")
-        val appliesFederally = scope.contains("Persekutuan", ignoreCase = true)
-        val appliesToChosenState = state != "Persekutuan" && scope.contains(state, ignoreCase = true)
-        h.optString("date") == dateKey && (appliesFederally || appliesToChosenState)
+        h.optString("date") == dateKey && holidayAppliesToState(h, state)
     }
     val selectedBreaks = schoolBreaks.filter { (_, period) -> dateKey >= period.optString(0) && dateKey <= period.optString(1) }
     val selectedEvents = events.filter { it.date == dateKey }
@@ -365,10 +362,17 @@ private fun KalendarMalaysiaApp(context: Context) {
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
 }
 
-private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String): List<JSONObject> = holidays.filter { h ->
+private fun holidayAppliesToState(h: JSONObject, state: String): Boolean {
+    val applicable = h.optJSONArray("states")
+    if (applicable != null) {
+        if (state == "Persekutuan") return h.optString("type") == "public_holiday"
+        return (0 until applicable.length()).any { applicable.optString(it) == state }
+    }
     val scope = h.optString("scope")
-    scope.contains("Persekutuan", ignoreCase = true) || (state != "Persekutuan" && scope.contains(state, ignoreCase = true))
+    return scope.contains("Persekutuan", true) || (state != "Persekutuan" && scope.contains(state, true))
 }
+private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String): List<JSONObject> =
+    holidays.filter { holidayAppliesToState(it, state) }
 
 @Composable
 private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 220.dp,english:Boolean = false,onSelect:(LocalDate)->Unit) {
