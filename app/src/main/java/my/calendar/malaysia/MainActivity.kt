@@ -198,7 +198,7 @@ private fun CalendarGrid(
         Spacer(Modifier.height(8.dp))
         LazyVerticalGrid(
             columns = GridCells.Fixed(7),
-            modifier = Modifier.fillMaxWidth().height(6 * 43.dp),
+            modifier = Modifier.fillMaxWidth().height(258.dp),
             userScrollEnabled = false
         ) {
             items(days) { date ->
