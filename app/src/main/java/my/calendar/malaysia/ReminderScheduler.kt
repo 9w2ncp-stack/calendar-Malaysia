@@ -28,6 +28,10 @@ object ReminderScheduler {
             return
         }
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
+        val ids = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        ids.add(id.toString())
+        prefs.edit().putStringSet("scheduled_ids", ids).apply()
     }
 
     private fun pendingIntent(context: Context, id: Long, title: String = "", note: String = ""): PendingIntent {
@@ -49,6 +53,8 @@ object ReminderScheduler {
         val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
         runCatching {
             val rows = JSONArray(raw)
+            val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
+            val oldIds = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
             val activeIds = (0 until rows.length()).mapNotNull { index ->
                 runCatching { rows.getJSONObject(index).getLong("id") }.getOrNull()
             }.toSet()
@@ -59,8 +65,6 @@ object ReminderScheduler {
             }
             // Cancel stale alarms for events previously scheduled but no longer present
             // only when their IDs are tracked in the scheduler ledger.
-            val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
-            val oldIds = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }
             (oldIds - activeIds).forEach { cancel(context, it) }
             prefs.edit().putStringSet("scheduled_ids", activeIds.map { it.toString() }.toSet()).apply()
         }
