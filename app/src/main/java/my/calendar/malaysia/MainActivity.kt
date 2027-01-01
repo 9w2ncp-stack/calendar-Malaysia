@@ -132,7 +132,7 @@ private val states = listOf("Semua Negeri","Johor","Kedah","Kelantan","Melaka","
 
 private fun hasFridayWeekend(state: String): Boolean = state in setOf("Kedah", "Kelantan", "Terengganu")
 
-data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String)
+data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String, val time: String = "09:00")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -169,12 +169,12 @@ private fun loadEvents(context: Context): List<CalendarEvent> {
     val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
     return try {
         val a = JSONArray(raw)
-        (0 until a.length()).map { val o = a.getJSONObject(it); CalendarEvent(o.getLong("id"),o.getString("date"),o.getString("title"),o.optString("note")) }
+        (0 until a.length()).map { val o = a.getJSONObject(it); CalendarEvent(o.getLong("id"),o.getString("date"),o.getString("title"),o.optString("note"),o.optString("time","09:00")) }
     } catch (_: Exception) { emptyList() }
 }
 private fun saveEvents(context: Context, events: List<CalendarEvent>) {
     val a = JSONArray()
-    events.forEach { e -> a.put(JSONObject().put("id",e.id).put("date",e.date).put("title",e.title).put("note",e.note)) }
+    events.forEach { e -> a.put(JSONObject().put("id",e.id).put("date",e.date).put("title",e.title).put("note",e.note).put("time",e.time)) }
     context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("events",a.toString()).apply()
 }
 private fun loadHolidayData(context: Context, year: Int): JSONObject? = try {
@@ -231,6 +231,9 @@ private fun KalendarMalaysiaApp(context: Context) {
     var showAdd by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
+    var eventTime by remember { mutableStateOf("09:00") }
+    var reminderPermissionGranted by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) }
+    val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> reminderPermissionGranted = granted }
     var showStates by remember { mutableStateOf(false) }
     var english by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getBoolean("english",false)) }
     var themeId by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("theme_id","jalur") ?: "jalur") }
@@ -267,6 +270,8 @@ private fun KalendarMalaysiaApp(context: Context) {
         } else gpsStatus = ui("Kebenaran lokasi tidak diberikan. Pilihan zon manual masih tersedia.", "Location permission was not granted. Manual zone selection remains available.", english)
     }
     LaunchedEffect(Unit) {
+        ReminderScheduler.ensureChannel(context)
+        ReminderScheduler.rescheduleAll(context)
         refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true }
         withContext(Dispatchers.IO) {
             try {
@@ -443,9 +448,37 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     2 -> {
-                        Text(ui("Peringatan acara","Event reminders",english),color=Ink,fontWeight=FontWeight.Bold)
-                        Text(ui("Acara yang disimpan dipaparkan di sini. Peringatan notifikasi berjadual akan diaktifkan selepas modul alarm dan kebenaran Android diuji.","Saved events appear here. Scheduled notifications will be enabled after alarm and Android permission testing.",english),color=Muted)
-                        events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
+                        val upcoming = events.filter { runCatching { java.time.LocalDateTime.parse("${it.date}T${it.time}:00") }.getOrNull()?.isAfter(java.time.LocalDateTime.now()) == true }.sortedBy { it.date + "T" + it.time }
+                        val past = events.size - upcoming.size
+                        Card(shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Text(ui("Peringatan anda","Your reminders",english),color=Ink,fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                Text(ui("Peringatan acara dijadualkan mengikut tarikh dan masa yang anda tetapkan.","Event reminders are scheduled using the date and time you set.",english),color=Muted,fontSize=12.sp)
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    AssistChip(onClick={},label={Text("${upcoming.size} "+ui("akan datang","upcoming",english))},leadingIcon={Icon(Icons.Default.NotificationsActive,null)})
+                                    AssistChip(onClick={},label={Text("${past} "+ui("telah berlalu","past",english))},leadingIcon={Icon(Icons.Default.EventAvailable,null)})
+                                }
+                                if (!reminderPermissionGranted && android.os.Build.VERSION.SDK_INT >= 33) {
+                                    Button(onClick={reminderPermission.launch(Manifest.permission.POST_NOTIFICATIONS)},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Notifications,null); Spacer(Modifier.width(6.dp)); Text(ui("Benarkan notifikasi","Allow notifications",english)) }
+                                    Text(ui("Kebenaran notifikasi diperlukan supaya peringatan boleh dipaparkan.","Notification permission is required to show reminders.",english),color=Muted,fontSize=11.sp)
+                                } else Text(ui("Notifikasi peringatan dijadualkan pada telefon. Penjimatan bateri mungkin mempengaruhi ketepatan masa.","Reminder notifications are scheduled on this phone. Battery optimisation may affect delivery timing.",english),color=Muted,fontSize=11.sp)
+                            }
+                        }
+                        Button(onClick={title="";note="";eventTime="09:00";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah peringatan","Add reminder",english)) }
+                        if (upcoming.isEmpty()) {
+                            Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.EventNote,null,tint=Muted,modifier=Modifier.size(38.dp))
+                                    Text(ui("Tiada peringatan akan datang","No upcoming reminders",english),color=Ink,fontWeight=FontWeight.SemiBold)
+                                    Text(ui("Tambah acara dan tetapkan masa untuk menerima notifikasi.","Add an event and set a time to receive a notification.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
+                                }
+                            }
+                        } else upcoming.forEach { e -> EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
+                        val completed = events.filterNot { it in upcoming }
+                        if (completed.isNotEmpty()) {
+                            Text(ui("Peringatan terdahulu","Past reminders",english),color=Ink,fontWeight=FontWeight.Bold)
+                            completed.forEach { e -> EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
+                        }
                     }
                     3 -> {
                         Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
@@ -654,11 +687,12 @@ private fun KalendarMalaysiaApp(context: Context) {
     if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(ui("Acara baharu","New event",english))},text={
         Column {
             Text("Tarikh: $dateKey",color=Muted)
+            OutlinedTextField(value=eventTime,onValueChange={v->eventTime=v.filter{it.isDigit()||it.toString()==":"}.take(5)},label={Text(ui("Masa (HH:mm)","Time (HH:mm)",english))},singleLine=true)
             OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
             OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
         }
     },confirmButton={TextButton(onClick={
-        if(title.isNotBlank()) { events=events+CalendarEvent(System.currentTimeMillis(),dateKey,title.trim(),note.trim());saveEvents(context,events) }
+        if(title.isNotBlank() && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) { val item=CalendarEvent(System.currentTimeMillis(),dateKey,title.trim(),note.trim(),eventTime); events=events+item; saveEvents(context,events); ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note) }
         showAdd=false
     }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false}){Text(ui("Batal","Cancel",english))}})
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
@@ -739,7 +773,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
 private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)){Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold);Text(event.date+" • "+event.note,color=Muted,fontSize=11.sp)}
+            Column(Modifier.weight(1f)){Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold);Text(event.date+" • "+event.time+(if(event.note.isBlank()) "" else " • "+event.note),color=Muted,fontSize=11.sp)}
             IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
         }
     }
