@@ -3,9 +3,10 @@
   "sources": [
     "https://www.kabinet.gov.my/",
     "https://www.bnm.gov.my/events/calendar-of-events/?year=2027",
-    "https://www.pahang.gov.my/instance/pahang/resources/PDF/Pengumuman/2026/HARI_KELEPASAN_AM_NEGERI_PAHANG_TAHUN_2027.pdf"
+    "https://www.pahang.gov.my/instance/pahang/resources/PDF/Pengumuman/2026/HARI_KELEPASAN_AM_NEGERI_PAHANG_TAHUN_2027.pdf",
+    "https://www.kabinet.gov.my/storage/2026/12/Kalendar-Akademik-Tahun-2027.pdf"
   ],
-  "notice": "Data dipadankan mengikut negeri berdasarkan jadual BKPP JPM 2027. Tarikh perayaan Islam tertakluk pengisytiharan rasmi. Semak notis negeri untuk cuti gantian.",
+  "notice": "Data cuti sekolah 2027 dipadankan dengan Kalendar Akademik Tahun 2027, Lampiran A, B dan C. Cuti tambahan perayaan ditandakan berasingan mengikut kumpulan dan negeri. Tarikh perayaan Islam tertakluk pengisytiharan rasmi.",
   "holidays": [
     {
       "date": "2027-01-01",
@@ -716,6 +717,319 @@
       ],
       "type": "state_holiday",
       "note": ""
+    },
+    {
+      "date": "2027-02-09",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-10",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-11",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-08",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina (Kelantan dan Terengganu)",
+      "states": [
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-05",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-09",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-10",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-11",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-02-12",
+      "name": "Cuti tambahan sekolah Tahun Baharu Cina",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-03-14",
+      "name": "Cuti tambahan sekolah Hari Raya Aidilfitri",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-05-16",
+      "name": "Cuti tambahan sekolah Hari Raya Aidiladha",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-05-18",
+      "name": "Cuti tambahan sekolah Hari Raya Aidiladha (Kedah sahaja)",
+      "states": [
+        "Kedah"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-05-19",
+      "name": "Cuti tambahan sekolah Hari Raya Aidiladha",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-05-18",
+      "name": "Cuti tambahan sekolah Hari Raya Aidiladha",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-05-19",
+      "name": "Cuti tambahan sekolah Hari Raya Aidiladha",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-05-21",
+      "name": "Cuti tambahan sekolah Hari Wesak",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Sarawak",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-10-27",
+      "name": "Cuti tambahan sekolah Deepavali",
+      "states": [
+        "Kedah",
+        "Kelantan",
+        "Terengganu"
+      ],
+      "type": "school_holiday_A",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-10-27",
+      "name": "Cuti tambahan sekolah Deepavali",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-10-28",
+      "name": "Cuti tambahan sekolah Deepavali (Sarawak sahaja)",
+      "states": [
+        "Sarawak"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
+    },
+    {
+      "date": "2027-10-29",
+      "name": "Cuti tambahan sekolah Deepavali",
+      "states": [
+        "Johor",
+        "Melaka",
+        "Negeri Sembilan",
+        "Pahang",
+        "Perak",
+        "Perlis",
+        "Pulau Pinang",
+        "Sabah",
+        "Selangor",
+        "W.P. Kuala Lumpur",
+        "W.P. Labuan",
+        "W.P. Putrajaya"
+      ],
+      "type": "school_holiday_B",
+      "note": "Cuti tambahan sekolah KPM 2027"
     }
   ],
   "schoolGroups": {
@@ -833,5 +1147,11 @@
     }
   },
   "version": 2,
-  "updatedAt": "2027-01-01"
+  "updatedAt": "2027-01-01",
+  "schoolCalendarSource": {
+    "title": "Kalendar Akademik Tahun 2027 — Lampiran A, B dan C",
+    "url": "https://www.kabinet.gov.my/storage/2026/12/Kalendar-Akademik-Tahun-2027.pdf",
+    "verifiedAt": "2027-01-01",
+    "scope": "Tarikh penggal, cuti penggal dan cuti tambahan perayaan sekolah mengikut Kumpulan A/B serta negeri yang dinyatakan KPM."
+  }
 }
