@@ -198,6 +198,39 @@ private suspend fun refreshHolidayData(context: Context, year: Int): JSONObject?
     } catch (_: Exception) { null }
 }
 
+
+
+private fun loadSalaryData(context: Context, year: Int): JSONObject? = try {
+    val prefs = context.getSharedPreferences("calendar", Context.MODE_PRIVATE)
+    val cached = prefs.getString("salary_data_$year", null)
+        ?: if (year == 2027) prefs.getString("salary_data", null) else null
+    if (cached != null) JSONObject(cached)
+    else context.assets.open("salary_$year.json").bufferedReader().use { JSONObject(it.readText()) }
+} catch (_: Exception) { null }
+
+private suspend fun refreshSalaryData(context: Context, year: Int): JSONObject? = withContext(Dispatchers.IO) {
+    try {
+        val url = URL("https://raw.githubusercontent.com/9w2ncp-stack/calendar-Malaysia/main/app/src/main/assets/salary_$year.json")
+        val connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 10000 }
+        try {
+            if (connection.responseCode !in 200..299) return@withContext null
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val parsed = JSONObject(body)
+            val payments = parsed.optJSONArray("payments")
+            if (parsed.optInt("year") != year || payments == null || payments.length() != 12) return@withContext null
+            for (i in 0 until payments.length()) {
+                val date = payments.optJSONObject(i)?.optString("date").orEmpty()
+                if (!runCatching { LocalDate.parse(date).year == year }.getOrDefault(false)) return@withContext null
+            }
+            context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit()
+                .putString("salary_data_$year", body)
+                .putString("salary_data", body)
+                .putLong("salary_updated_$year", System.currentTimeMillis()).apply()
+            parsed
+        } finally { connection.disconnect() }
+    } catch (_: Exception) { null }
+}
+
 private fun hijriLabel(date: LocalDate): String = try {
     val h = HijrahDate.from(date)
     val months = listOf("", "Muharam", "Safar", "Rabiulawal", "Rabiulakhir", "Jamadilawal", "Jamadilakhir", "Rejab", "Syaaban", "Ramadan", "Syawal", "Zulkaedah", "Zulhijjah")
@@ -242,7 +275,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var prayerZone by remember { mutableStateOf((context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01").let { if (it == "SGR-SPG") "SGR05" else it }) }
     var prayerRows by remember { mutableStateOf(PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())) }
     var salaryDay by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()) }
-    var salaryData by remember { mutableStateOf(runCatching { JSONObject(context.getSharedPreferences("calendar",0).getString("salary_data",null) ?: context.assets.open("salary_2027.json").bufferedReader().use { it.readText() }) }.getOrNull()) }
+    var salaryData by remember { mutableStateOf(loadSalaryData(context, YearMonth.now().year)) }
     LaunchedEffect(prayerZone) {
         prayerRows = PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())
         prayerRows = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
@@ -274,23 +307,7 @@ private fun KalendarMalaysiaApp(context: Context) {
         ReminderScheduler.ensureChannel(context)
         ReminderScheduler.rescheduleAll(context)
         refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true }
-        withContext(Dispatchers.IO) {
-            try {
-                val url = URL("https://raw.githubusercontent.com/9w2ncp-stack/calendar-Malaysia/main/app/src/main/assets/salary_2027.json")
-                val connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout=7000; readTimeout=7000 }
-                try {
-                    if (connection.responseCode in 200..299) {
-                        val body = connection.inputStream.bufferedReader().use { it.readText() }
-                        val remote = JSONObject(body)
-                        if (remote.optInt("year") >= 2027 && remote.optJSONArray("payments") != null) {
-                            context.getSharedPreferences("calendar",0).edit().putString("salary_data",body).apply()
-                        }
-                    }
-                } finally { connection.disconnect() }
-            } catch (_: Exception) { }
-        }
-        val latestSalary = context.getSharedPreferences("calendar",0).getString("salary_data",null)
-        if (latestSalary != null) salaryData = runCatching { JSONObject(latestSalary) }.getOrNull()
+        refreshSalaryData(context, YearMonth.now().year)?.let { salaryData = it }
         prayerRows = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
     }
     val dateKey = selected.toString()
@@ -363,7 +380,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment=Alignment.CenterVertically) { Text("🇲🇾",fontSize=19.sp); Spacer(Modifier.width(5.dp)); Text("KALENDAR MALAYSIA",color=activeTheme.blue,fontSize=11.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.5.sp) }
-                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)
+                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Waktu solat","Prayer times",english),ui("Gaji & kewangan","Salary & finance",english),ui("Tetapan kalendar","Calendar settings",english),ui("Tentang aplikasi","About app",english))[tab],color=Ink,fontSize=20.sp,fontWeight=FontWeight.Bold,maxLines=2)
                     }
                     IconButton(onClick={
                         if (!refreshRunning) refreshScope.launch {
@@ -374,22 +391,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             if (holidayResult != null) data = holidayResult
                             val prayerResult = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
                             prayerRows = prayerResult
-                            val salaryResult = withContext(Dispatchers.IO) {
-                                runCatching {
-                                    val url = URL("https://raw.githubusercontent.com/9w2ncp-stack/calendar-Malaysia/main/app/src/main/assets/salary_2027.json")
-                                    val connection = (url.openConnection() as HttpURLConnection).apply { connectTimeout=10000; readTimeout=10000 }
-                                    try {
-                                        if (connection.responseCode !in 200..299) null
-                                        else connection.inputStream.bufferedReader().use { it.readText() }.let { body ->
-                                            val parsed = JSONObject(body)
-                                            if (parsed.optInt("year") >= 2027 && parsed.optJSONArray("payments") != null) {
-                                                context.getSharedPreferences("calendar",0).edit().putString("salary_data",body).apply()
-                                                parsed
-                                            } else null
-                                        }
-                                    } finally { connection.disconnect() }
-                                }.getOrNull()
-                            }
+                            val salaryResult = refreshSalaryData(context, YearMonth.now().year)
                             if (salaryResult != null) salaryData = salaryResult
                             val holidayOk = holidayResult != null
                             val prayerOk = prayerResult.isNotEmpty()
