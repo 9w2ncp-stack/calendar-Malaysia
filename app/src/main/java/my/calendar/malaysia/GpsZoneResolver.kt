@@ -70,15 +70,15 @@ object GpsZoneResolver {
                 .filterNotNull().joinToString(" ").lowercase(Locale.ROOT)
             when {
                 "sepang" in district || "desa pinggiran putra" in district || "putra perdana" in district ||
-                    "dengkil" in district || "cyberjaya" in district -> "SGR-SPG"
-                "petaling" in district || "shah alam" in district -> "SGR-PTG"
-                "gombak" in district -> "SGR-GMK"
-                "hulu langat" in district || "cheras" in district || "kajang" in district -> "SGR-HLG"
-                "hulu selangor" in district -> "SGR-HUS"
-                "sabak bernam" in district -> "SGR-SBN"
-                "kuala selangor" in district -> "SGR-KSG"
-                "klang" in district -> "SGR-KLG"
-                "kuala langat" in district -> "SGR-KLT"
+                    "dengkil" in district || "cyberjaya" in district -> "SGR05"
+                "petaling" in district || "shah alam" in district -> "SGR03"
+                "gombak" in district -> "SGR02"
+                "hulu langat" in district || "cheras" in district || "kajang" in district -> "SGR04"
+                "hulu selangor" in district -> "SGR01"
+                "sabak bernam" in district -> "SGR06"
+                "kuala selangor" in district -> "SGR07"
+                "klang" in district -> "SGR08"
+                "kuala langat" in district -> "SGR09"
                 else -> null
             }
         } catch (_: Exception) {
