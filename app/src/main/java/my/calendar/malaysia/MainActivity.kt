@@ -37,6 +37,20 @@ private val Ink = Color(0xFF14243A)
 private val Teal = Color(0xFF00A99A)
 private val Canvas = Color(0xFFF4F7F8)
 private val Muted = Color(0xFF788694)
+private fun celebrationIcon(name: String): String = when {
+    "Cina" in name -> "🧧"
+    "Aidilfitri" in name -> "🌙"
+    "Aidiladha" in name -> "🐑"
+    "Wesak" in name -> "🪷"
+    "Deepavali" in name -> "🪔"
+    "Krismas" in name -> "🎄"
+    "Kebangsaan" in name || "Malaysia" in name -> "🇲🇾"
+    "Pekerja" in name -> "👷"
+    "Muharam" in name || "Maulidur" in name -> "🕌"
+    "Tahun Baharu" in name -> "🎉"
+    else -> "🎊"
+}
+
 private val states = listOf("Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya")
 
 data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String)
@@ -132,7 +146,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Column(Modifier.padding(13.dp)) {
                                 Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
                                 if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text("Tiada acara direkodkan.",color=Muted,fontSize=12.sp)
-                                selectedHolidays.forEach { Text("🇲🇾 "+it.optString("name"),color=Teal,fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
+                                selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(h.optString("name"),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
                                 selectedBreaks.forEach { Text("🎒 "+it.optString(2),color=Ink,fontSize=13.sp) }
                                 selectedEvents.forEach { Text("• "+it.title+(if(it.note.isBlank()) "" else " — "+it.note),color=Ink,fontSize=13.sp) }
                             }
@@ -192,14 +206,16 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
     val days=(0 until offset).map< Int,LocalDate?>{null}+(1..month.lengthOfMonth()).map{month.atDay(it)}
     Column {
         Row(Modifier.fillMaxWidth()){listOf("A","I","S","R","K","J","S").forEach{Text(it,Modifier.weight(1f),textAlign=TextAlign.Center,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Bold)}}
-        LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.fillMaxWidth().height(258.dp),userScrollEnabled=false) {
-            gridItems(days){date->Box(Modifier.height(43.dp),contentAlignment=Alignment.Center){
+        LazyVerticalGrid(columns=GridCells.Fixed(7),modifier=Modifier.fillMaxWidth().height(350.dp),userScrollEnabled=false) {
+            gridItems(days){date->Box(Modifier.height(50.dp),contentAlignment=Alignment.Center){
                 if(date!=null) {
                     val hasEvent=events.any{it.date==date.toString()}
                     val hasHoliday=holidays.any{it.optString("date")==date.toString()}
-                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(37.dp).background(if(date==selected)Teal else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
-                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=13.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Normal)
-                        if(hasHoliday||hasEvent) Box(Modifier.size(4.dp).background(if(hasHoliday)Color(0xFFFFB547) else Teal,CircleShape))
+                    Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(44.dp).background(if(date==selected)Teal else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
+                        Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=15.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
+                        val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
+                        if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=10.sp,lineHeight=11.sp)
+                        else if (hasEvent) Text("📌",fontSize=9.sp,lineHeight=10.sp)
                     }
                 }
             }}
