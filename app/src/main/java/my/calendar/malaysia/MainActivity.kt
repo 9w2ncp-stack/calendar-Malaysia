@@ -72,7 +72,18 @@ private val malaysiaThemes = listOf(
 )
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun prayerAreaName(zone: String): String = when (zone.uppercase()) {
-    "SGR01", "SGR02", "SGR03" -> "Selangor"
+    "SGR01", "SGR02", "SGR03", "SGR-SPG", "SGR-PTG", "SGR-GMK", "SGR-HLG", "SGR-HUS", "SGR-SBN", "SGR-KSG", "SGR-KLG", "SGR-KLT" -> when (zone.uppercase()) {
+        "SGR-SPG" -> "Sepang, Selangor"
+        "SGR-PTG" -> "Petaling, Selangor"
+        "SGR-GMK" -> "Gombak, Selangor"
+        "SGR-HLG" -> "Hulu Langat, Selangor"
+        "SGR-HUS" -> "Hulu Selangor, Selangor"
+        "SGR-SBN" -> "Sabak Bernam, Selangor"
+        "SGR-KSG" -> "Kuala Selangor"
+        "SGR-KLG" -> "Klang, Selangor"
+        "SGR-KLT" -> "Kuala Langat, Selangor"
+        else -> "Selangor"
+    }
     "WLY01" -> "Kuala Lumpur / Putrajaya"
     "PRK01", "PRK02" -> "Perak"
     "PNG01" -> "Pulau Pinang"
@@ -409,7 +420,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
-                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=280.dp,english=english,dayTextColor=if(themeId=="malam") Color(0xFFF4F7FB) else Ink,selectedColor=activeTheme.accent,state=state){selected=it}
+                        CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=336.dp,english=english,dayTextColor=if(themeId=="malam") Color(0xFFF4F7FB) else Ink,selectedColor=activeTheme.accent,state=state){selected=it}
                         Spacer(Modifier.height(4.dp))
                         Card(shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=10.dp, vertical=7.dp)) {
@@ -686,7 +697,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
                         activeSchoolGroups.contains("B") -> GroupBColor
                         else -> Color.Transparent
                     }
-                    val cellModifier = Modifier.size(42.dp).then(
+                    val cellModifier = Modifier.size(46.dp).then(
                         if (date != selected && dualGroupHoliday) Modifier.drawBehind {
                             drawArc(GroupAColor, startAngle=-90f, sweepAngle=180f, useCenter=true)
                             drawArc(GroupBColor, startAngle=90f, sweepAngle=180f, useCenter=true)
