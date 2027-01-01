@@ -80,7 +80,7 @@ private fun celebrationIcon(name: String): String = when {
     else -> "🎊"
 }
 
-private val states = listOf("Persekutuan","Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya")
+private val states = listOf("Semua Negeri","Johor","Kedah","Kelantan","Melaka","Negeri Sembilan","Pahang","Perak","Perlis","Pulau Pinang","Sabah","Sarawak","Selangor","Terengganu","W.P. Kuala Lumpur","W.P. Labuan","W.P. Putrajaya")
 
 data class CalendarEvent(val id: Long, val date: String, val title: String, val note: String)
 
@@ -152,7 +152,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var month by remember { mutableStateOf(YearMonth.now()) }
     var selected by remember { mutableStateOf(LocalDate.now()) }
     var tab by remember { mutableIntStateOf(0) }
-    var state by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("state","Persekutuan") ?: "Persekutuan") }
+    var state by remember { mutableStateOf((context.getSharedPreferences("calendar",0).getString("state","Semua Negeri") ?: "Semua Negeri").let { if (it == "Persekutuan") "Semua Negeri" else it }) }
     var events by remember { mutableStateOf(loadEvents(context)) }
     var showAdd by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -203,7 +203,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     val selectedGroup = if (state in listOf("Kedah","Kelantan","Terengganu")) "A" else "B"
     val schoolBreaks = remember(data, state) {
         val breaks = data?.optJSONObject("schoolTerms")?.optJSONObject("breaks") ?: JSONObject()
-        val groups = if (state == "Persekutuan") listOf("A", "B") else listOf(selectedGroup)
+        val groups = if (state == "Semua Negeri" || state == "Persekutuan") listOf("A", "B") else listOf(selectedGroup)
         groups.flatMap { group ->
             val a = breaks.optJSONArray(group) ?: JSONArray()
             (0 until a.length()).map { row -> Pair(group, a.getJSONArray(row)) }
@@ -366,7 +366,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(ui("Paparan cuti","Holiday display",english),fontWeight=FontWeight.Bold,color=Ink)
-                                Text(ui("Persekutuan (lalai)","Federal (default)",english),color=Muted,fontSize=12.sp)
+                                Text(ui("Paparan lalai: semua negeri dan Wilayah Persekutuan","Default view: all states and Federal Territories",english),color=Muted,fontSize=12.sp)
                                 Text(ui("Cuti sekolah Kumpulan A dan B menggunakan warna berbeza. Pilih negeri untuk memaparkan kumpulan yang berkenaan.","School holidays for Groups A and B use different colours. Choose a state to show the relevant group.",english),color=Muted,fontSize=12.sp)
                                 Divider()
                                 Text(ui("Negeri kalendar","Calendar state",english),fontWeight=FontWeight.Bold,color=Ink)
@@ -413,7 +413,7 @@ private fun KalendarMalaysiaApp(context: Context) {
 private fun holidayAppliesToState(h: JSONObject, state: String): Boolean {
     val applicable = h.optJSONArray("states")
     if (applicable != null) {
-        if (state == "Persekutuan") return h.optString("type") == "public_holiday"
+        if (state == "Semua Negeri" || state == "Persekutuan") return true
         return (0 until applicable.length()).any { applicable.optString(it) == state }
     }
     val scope = h.optString("scope")
