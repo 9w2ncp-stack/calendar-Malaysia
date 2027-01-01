@@ -1,0 +1,220 @@
+{
+  "year": 2027,
+  "sources": [
+    "https://www.kabinet.gov.my/storage/2026/12/Kalendar-Akademik-Tahun-2027.pdf",
+    "https://support.kelantan.gov.my/images/Pekeliling/kelepasanAm/HariKelepasanAMKerajaanNegeriBagiTahun2027.pdf"
+  ],
+  "notice": "Tarikh perayaan Islam tertakluk kepada pengisytiharan rasmi dan cerapan anak bulan. Cuti negeri perlu ditapis mengikut negeri pengguna.",
+  "holidays": [
+    {
+      "date": "2027-01-01",
+      "name": "Tahun Baharu",
+      "scope": "Persekutuan/negeri terpilih",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-06",
+      "name": "Tahun Baharu Cina",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-02-07",
+      "name": "Tahun Baharu Cina (Hari Kedua)",
+      "scope": "Persekutuan kecuali Kelantan dan Terengganu; cuti negeri di Kelantan dan Terengganu",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-03-10",
+      "name": "Hari Raya Aidilfitri",
+      "scope": "Persekutuan; tertakluk pengisytiharan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-03-11",
+      "name": "Hari Raya Aidilfitri (Hari Kedua)",
+      "scope": "Persekutuan; tertakluk pengisytiharan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-01",
+      "name": "Hari Pekerja",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-17",
+      "name": "Hari Raya Aidiladha",
+      "scope": "Persekutuan; tertakluk pengisytiharan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-18",
+      "name": "Hari Raya Aidiladha (Hari Kedua)",
+      "scope": "Negeri tertentu; semak warta negeri",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-05-20",
+      "name": "Hari Wesak",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-06-06",
+      "name": "Awal Muharam",
+      "scope": "Persekutuan; tertakluk pengisytiharan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-06-07",
+      "name": "Hari Keputeraan Yang di-Pertuan Agong",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-08-15",
+      "name": "Maulidur Rasul",
+      "scope": "Persekutuan; tertakluk pengisytiharan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-08-31",
+      "name": "Hari Kebangsaan",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-09-16",
+      "name": "Hari Malaysia",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-10-28",
+      "name": "Deepavali",
+      "scope": "Persekutuan kecuali Sarawak; tertakluk pengisytiharan",
+      "type": "public_holiday"
+    },
+    {
+      "date": "2027-12-25",
+      "name": "Hari Krismas",
+      "scope": "Persekutuan",
+      "type": "public_holiday"
+    }
+  ],
+  "schoolGroups": {
+    "A": [
+      "Kedah",
+      "Kelantan",
+      "Terengganu"
+    ],
+    "B": [
+      "Johor",
+      "Melaka",
+      "Negeri Sembilan",
+      "Pahang",
+      "Perak",
+      "Perlis",
+      "Pulau Pinang",
+      "Sabah",
+      "Sarawak",
+      "Selangor",
+      "W.P. Kuala Lumpur",
+      "W.P. Labuan",
+      "W.P. Putrajaya"
+    ]
+  },
+  "schoolTerms": {
+    "A": [
+      [
+        "2027-01-04",
+        "2027-03-04",
+        "Penggal 1"
+      ],
+      [
+        "2027-03-14",
+        "2027-05-20",
+        "Penggal 1"
+      ],
+      [
+        "2027-06-06",
+        "2027-08-26",
+        "Penggal 2"
+      ],
+      [
+        "2027-09-05",
+        "2027-12-02",
+        "Penggal 2"
+      ]
+    ],
+    "B": [
+      [
+        "2027-01-04",
+        "2027-03-05",
+        "Penggal 1"
+      ],
+      [
+        "2027-03-15",
+        "2027-05-21",
+        "Penggal 1"
+      ],
+      [
+        "2027-06-07",
+        "2027-08-27",
+        "Penggal 2"
+      ],
+      [
+        "2027-09-06",
+        "2027-12-03",
+        "Penggal 2"
+      ]
+    ],
+    "breaks": {
+      "A": [
+        [
+          "2027-03-05",
+          "2027-03-13",
+          "Cuti Penggal 1"
+        ],
+        [
+          "2027-05-21",
+          "2027-06-05",
+          "Cuti Pertengahan Tahun"
+        ],
+        [
+          "2027-08-27",
+          "2027-09-04",
+          "Cuti Penggal 2"
+        ],
+        [
+          "2027-12-03",
+          "2027-12-31",
+          "Cuti Akhir Tahun"
+        ]
+      ],
+      "B": [
+        [
+          "2027-03-06",
+          "2027-03-14",
+          "Cuti Penggal 1"
+        ],
+        [
+          "2027-05-22",
+          "2027-06-06",
+          "Cuti Pertengahan Tahun"
+        ],
+        [
+          "2027-08-28",
+          "2027-09-05",
+          "Cuti Penggal 2"
+        ],
+        [
+          "2027-12-04",
+          "2027-12-31",
+          "Cuti Akhir Tahun"
+        ]
+      ]
+    }
+  }
+}
