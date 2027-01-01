@@ -289,6 +289,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     var salaryDay by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getInt("private_salary_day",25).toString()) }
     var salaryData by remember { mutableStateOf(loadSalaryData(context, YearMonth.now().year)) }
     var officialSchedules by remember { mutableStateOf(OfficialSchedulesRepository.cached(context)) }
+    var expandedSettingsSection by remember { mutableStateOf("Kalendar & Cuti") }
     var backupStatus by remember { mutableStateOf("Backup belum dibuat.") }
     var snapshotAvailable by remember { mutableStateOf(context.getFileStreamPath("kalendar-malaysia-pre-restore.json").exists()) }
     val exportSnapshot = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -793,140 +794,95 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     5 -> {
-                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                Text("🔄  SYNC KALENDAR TELEFON / GOOGLE",color=activeTheme.blue,fontWeight=FontWeight.ExtraBold,fontSize=15.sp)
-                                Text("Penyelarasan acara Kalendar Malaysia dengan kalendar Android yang turut digunakan MYMEDIVIA. Pilih kalendar Google atau kalendar telefon yang boleh ditulis.",color=Muted,fontSize=12.sp)
-                                Text(calendarSyncStatus,color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                                if (deviceCalendars.isEmpty() && DeviceCalendarSync.hasPermissions(context)) deviceCalendars = DeviceCalendarSync.calendars(context)
-                                if (!DeviceCalendarSync.hasPermissions(context)) {
-                                    Button(onClick={calendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR))},modifier=Modifier.fillMaxWidth()) { Text("Benarkan akses kalendar") }
-                                } else {
-                                    deviceCalendars.forEach { cal ->
-                                        Row(Modifier.fillMaxWidth().clickable { selectedDeviceCalendarId=cal.id; context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply() }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
-                                            RadioButton(selected=selectedDeviceCalendarId==cal.id,onClick={selectedDeviceCalendarId=cal.id;context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply()})
-                                            Column(Modifier.weight(1f)) { Text(cal.name,color=Ink,fontWeight=FontWeight.SemiBold); Text(cal.account,color=Muted,fontSize=10.sp) }
-                                        }
-                                    }
-                                    Button(onClick={
-                                        val id=selectedDeviceCalendarId
-                                        if(id<0) calendarSyncStatus="Pilih kalendar dahulu."
-                                        else refreshScope.launch {
-                                            calendarSyncStatus="Sedang menyegerakkan…"
-                                            runCatching { withContext(Dispatchers.IO) { DeviceCalendarSync.sync(context,id,events) } }
-                                                .onSuccess { (merged,status) -> events=merged; saveEvents(context,merged); merged.forEach { ReminderScheduler.schedule(context,it.id,it.date,it.time,it.title,it.note) }; calendarSyncStatus=status }
-                                                .onFailure { calendarSyncStatus="Sync gagal: ${it.message ?: "ralat tidak diketahui"}" }
-                                        }
-                                    },modifier=Modifier.fillMaxWidth()) { Text("SYNC SEKARANG") }
-                                }
-                                Text("Nota: acara yang diimport akan dipaparkan dalam Kalendar Malaysia. Acara baharu dan perubahan acara tempatan dihantar ke kalendar pilihan.",color=Muted,fontSize=10.sp)
-                            }
+                        @Composable
+                        fun section(key:String, title:String, summary:String, body:@Composable ColumnScope.()->Unit) {
+                            SettingsAccordionSection(
+                                title=title, summary=summary,
+                                expanded=expandedSettingsSection==key,
+                                onToggle={expandedSettingsSection=if(expandedSettingsSection==key) "" else key},
+                                content=body
+                            )
                         }
-                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                                Text(ui("PUSAT JADUAL MALAYSIA","MALAYSIA SCHEDULES HUB",english),color=Color(0xFFFFD76A),fontWeight=FontWeight.ExtraBold,fontSize=12.sp,letterSpacing=1.sp)
-                                Text(ui("Semakan sumber & penyegerakan","Source status & automatic sync",english),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)
-                                Text(ui("Kalendar cuti, cuti sekolah, gaji dan waktu solat menggunakan sumber data berasingan. Aplikasi cuba menyegerakkan data semasa dibuka dan apabila tahun atau zon berubah.","Holiday calendar, school breaks, salary and prayer times use separate data sources. The app attempts to sync when opened and when year or zone changes.",english),color=Color(0xFFD5E6F5),fontSize=12.sp)
-                                Divider(color=Color.White.copy(alpha=0.25f))
-                                val prefs = context.getSharedPreferences("calendar",0)
-                                val calendarStamp = prefs.getLong("calendar_updated_${month.year}",0L)
-                                val salaryStamp = prefs.getLong("salary_updated_${YearMonth.now().year}",0L)
-                                val prayerStamp = context.getSharedPreferences("calendar_prayer",0).getLong("updated_${prayerZone}_${YearMonth.now()}",0L)
-                                @Composable fun sourceLine(name:String,stamp:Long,detail:String,status:String?=null) {
-                                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(name,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
-                                            Text(detail,color=Color(0xFFD5E6F5),fontSize=10.sp)
-                                            if(status!=null) Text(status,color=Color(0xFFFFD76A),fontSize=10.sp)
-                                        }
-                                        Text(if(stamp>0) java.text.SimpleDateFormat("dd/MM HH:mm",Locale.getDefault()).format(java.util.Date(stamp)) else ui("Cache / belum sync","Cache / not synced",english),color=Color(0xFFFFD76A),fontSize=10.sp,fontWeight=FontWeight.Bold)
-                                    }
-                                }
-                                sourceLine(ui("Cuti umum & cuti sekolah","Public & school holidays",english),calendarStamp,"Kalendar rasmi kerajaan / KPM")
-                                sourceLine(ui("Gaji penjawat awam","Public-service salary",english),salaryStamp,"JANM • Pembayaran gaji")
-                                sourceLine(ui("Pencen pesara kerajaan","Government pension",english),officialSchedules.pensionUpdatedAt,"KWAP • Jadual pembayaran pencen",if(officialSchedules.pensionPayments.size==12) ui("12 tarikh 2027 berjaya disahkan","12 dates for 2027 verified",english) else ui("Jadual belum dapat dimuat turun; cache digunakan","Schedule unavailable; using cache",english))
-                                sourceLine(ui("Cukai pendapatan","Income tax",english),officialSchedules.taxCheckedAt,"HASiL • Program Memfail Borang Nyata 2027",if(officialSchedules.taxPublished) ui("Jadual 2027 diterbitkan","2027 schedule published",english) else ui("Jadual 2027 belum diterbitkan oleh HASiL","2027 schedule not yet published by HASiL",english))
-                                sourceLine(ui("Waktu solat JAKIM","JAKIM prayer times",english),prayerStamp,"e-Solat • $prayerZone")
-                                Text(ui("Hujung minggu panjang dikira secara automatik daripada cuti umum negeri dan hujung minggu. PERKESO dan jadual peperiksaan SPM dikeluarkan kerana tiada jadual tahunan rasmi yang boleh disegerakkan dengan yakin buat masa ini.","Long weekends are calculated automatically from state public holidays and weekends. SOCSO and SPM exam schedules are omitted because reliable official annual schedules are not currently available for automatic sync.",english),color=Color(0xFFFFE0A0),fontSize=10.sp)
-                                if(officialSchedules.pensionPayments.isNotEmpty()) {
-                                    Divider(color=Color.White.copy(alpha=0.25f))
-                                    Text(ui("Jadual pencen 2027","Pension schedule 2027",english),color=Color.White,fontWeight=FontWeight.Bold,fontSize=13.sp)
-                                    officialSchedules.pensionPayments.forEach { payment ->
-                                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                                            Text(payment.month,color=Color(0xFFD5E6F5),fontSize=11.sp)
-                                            Text(payment.date,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=11.sp)
-                                        }
-                                    }
-                                }
-                                Text("Sumber rasmi: kwap.gov.my • hasil.gov.my • anm.gov.my • moe.gov.my • e-solat.gov.my",color=Color(0xFFD5E6F5),fontSize=9.sp)
-                            }
+                        section("Kalendar & Cuti","Kalendar & Cuti","Pilihan negeri, cuti umum dan cuti sekolah.") {
+                            Text("Negeri dipilih: $state",color=Teal,fontWeight=FontWeight.SemiBold)
+                            Text(ui("Paparan cuti umum dan cuti sekolah Kumpulan A/B mengikut negeri pilihan.","Public and school holidays for Group A/B follow the selected state.",english),color=Muted,fontSize=12.sp)
+                            OutlinedButton(onClick={showStates=true},modifier=Modifier.fillMaxWidth()){Text(ui("Pilih negeri / Wilayah Persekutuan","Choose state / Federal Territory",english))}
+                            Text(ui("Data cuti: ","Holiday data: ")+if(dataUpdated) ui("Dikemas kini","Updated",english) else ui("Cache / belum disegerakkan","Cached / not synced",english),color=Muted,fontSize=11.sp)
                         }
-                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(ui("Paparan cuti","Holiday display",english),fontWeight=FontWeight.Bold,color=Ink)
-                                Text(ui("Paparan lalai: semua negeri dan Wilayah Persekutuan","Default view: all states and Federal Territories",english),color=Muted,fontSize=12.sp)
-                                Text(ui("Cuti sekolah Kumpulan A dan B menggunakan warna berbeza. Pilih negeri untuk memaparkan kumpulan yang berkenaan.","School holidays for Groups A and B use different colours. Choose a state to show the relevant group.",english),color=Muted,fontSize=12.sp)
-                                Divider()
-                                Text(ui("Negeri kalendar","Calendar state",english),fontWeight=FontWeight.Bold,color=Ink)
-                                Text(state,color=Teal)
-                                TextButton(onClick={showStates=true}){Text(ui("Pilih negeri / Wilayah Persekutuan","Choose state / Federal Territory",english))}
-                                Divider()
-                                Text("Data kalendar ${YearMonth.now().year}",fontWeight=FontWeight.Bold,color=Ink)
-                                Text(if (dataUpdated) ui("Data cuti berjaya disegerakkan daripada repositori aplikasi.","Holiday data synced successfully from the app repository.",english) else ui("Tekan ikon kemas kini di bahagian atas untuk cuba mendapatkan data terkini. Jika offline, data cache digunakan.","Tap the update icon above to fetch the latest data. Cached data is used offline.",english),color=Muted,fontSize=12.sp)
-                                Text(ui("Sumber: cuti & cuti sekolah daripada fail kalendar aplikasi; waktu solat daripada e-Solat JAKIM; gaji daripada fail jadual JANM. Kalendar Hijri asas dikira pada peranti dan bukan suapan rasmi langsung.","Sources: holidays and school breaks from the app calendar file; prayer times from JAKIM e-Solat; salary dates from the JANM schedule file. Basic Hijri calendar is calculated on-device, not a live official feed.",english),color=Muted,fontSize=10.sp)
-                                Text(ui("Tarikh Hijri dan peristiwa Islam ialah anggaran; tarikh rasmi Malaysia tertakluk pengisytiharan pihak berkuasa.","Hijri dates and Islamic events are estimates; official Malaysian dates depend on authority announcements.",english),color=Muted,fontSize=12.sp)
-                                Divider()
-                                Text(ui("Bahasa aplikasi","App language",english),fontWeight=FontWeight.Bold,color=Ink)
-                                Row(verticalAlignment=Alignment.CenterVertically) {
-                                    Text(if (english) "English" else "Bahasa Melayu",color=Teal,modifier=Modifier.weight(1f))
-                                    TextButton(onClick={english=false;context.getSharedPreferences("calendar",0).edit().putBoolean("english",false).apply()}) { Text("BM") }
-                                    TextButton(onClick={english=true;context.getSharedPreferences("calendar",0).edit().putBoolean("english",true).apply()}) { Text("EN") }
+                        section("Penyegerakan Kalendar","Penyegerakan Kalendar","Google Calendar, kalendar telefon dan MYMEDIVIA.") {
+                            Text(calendarSyncStatus,color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                            if(deviceCalendars.isEmpty() && DeviceCalendarSync.hasPermissions(context)) deviceCalendars=DeviceCalendarSync.calendars(context)
+                            if(!DeviceCalendarSync.hasPermissions(context)) {
+                                Button(onClick={calendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR))},modifier=Modifier.fillMaxWidth()){Text("Benarkan akses kalendar")}
+                            } else {
+                                deviceCalendars.forEach { cal ->
+                                    Row(Modifier.fillMaxWidth().clickable { selectedDeviceCalendarId=cal.id;context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply() }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        RadioButton(selected=selectedDeviceCalendarId==cal.id,onClick={selectedDeviceCalendarId=cal.id;context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply()})
+                                        Column(Modifier.weight(1f)){Text(cal.name,color=Ink,fontWeight=FontWeight.SemiBold);Text(cal.account,color=Muted,fontSize=10.sp)}
+                                    }
                                 }
-                                Divider()
-                                Text(ui("Privasi & offline","Privacy & offline",english),fontWeight=FontWeight.Bold,color=Ink)
-                                Text(ui("Acara peribadi disimpan pada telefon. Paparan kalendar asas tidak memerlukan internet.","Personal events are stored on this phone. Basic calendar viewing works offline.",english),color=Muted,fontSize=12.sp)
-                                Text(ui("Tema Malaysia","Malaysia themes",english),fontWeight=FontWeight.Bold,color=Ink)
-                                Text(ui("Pilih gaya warna dan identiti visual pilihan anda. Tema akan disimpan pada telefon.","Choose your preferred colours and visual identity. Your theme is saved on this phone.",english),color=Muted,fontSize=11.sp)
-                                Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    malaysiaThemes.chunked(2).forEach { pair ->
-                                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
-                                            pair.forEach { option ->
-                                                Card(
-                                                    modifier=Modifier.weight(1f).clickable { themeId=option.id; context.getSharedPreferences("calendar",0).edit().putString("theme_id",option.id).apply() },
-                                                    shape=RoundedCornerShape(12.dp),
-                                                    border=if(themeId==option.id) androidx.compose.foundation.BorderStroke(2.dp,option.accent) else null,
-                                                    colors=CardDefaults.cardColors(containerColor=option.surface)
-                                                ) {
-                                                    Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                                                        Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                                                            Box(Modifier.weight(1f).height(8.dp).background(option.accent,RoundedCornerShape(5.dp)))
-                                                            Box(Modifier.weight(1f).height(8.dp).background(option.blue,RoundedCornerShape(5.dp)))
-                                                            Box(Modifier.weight(1f).height(8.dp).background(option.gold,RoundedCornerShape(5.dp)))
-                                                        }
-                                                        Text(option.name,color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold,maxLines=1)
-                                                        Text(if(themeId==option.id) ui("✓ Dipilih","✓ Selected",english) else ui("Pilih tema","Choose theme",english),color=option.accent,fontSize=10.sp)
-                                                    }
-                                                }
+                                Button(onClick={
+                                    val id=selectedDeviceCalendarId
+                                    if(id<0) calendarSyncStatus="Pilih kalendar dahulu."
+                                    else refreshScope.launch {
+                                        calendarSyncStatus="Sedang menyegerakkan…"
+                                        runCatching { withContext(Dispatchers.IO) { DeviceCalendarSync.sync(context,id,events) } }
+                                            .onSuccess { (merged,status) -> events=merged;saveEvents(context,merged);merged.forEach { ReminderScheduler.schedule(context,it.id,it.date,it.time,it.title,it.note) };calendarSyncStatus=status }
+                                            .onFailure { calendarSyncStatus="Sync gagal: ${it.message ?: "ralat tidak diketahui"}" }
+                                    }
+                                },modifier=Modifier.fillMaxWidth()){Text("SYNC SEKARANG")}
+                            }
+                            Text(ui("Acara bertanda KMY diselaraskan dengan kalendar yang dipilih. Uji konflik dan pemadaman sebelum penggunaan kritikal.","KMY-tagged events sync with the selected calendar. Test conflicts and deletions before critical use.",english),color=Muted,fontSize=10.sp)
+                        }
+                        section("Peringatan & Notifikasi","Peringatan & Notifikasi","Tetapan notifikasi acara dan peringatan.") {
+                            Text(ui("${events.size} acara disimpan pada peranti.","${events.size} events are stored on this device.",english),color=Ink)
+                            if(!reminderPermissionGranted && android.os.Build.VERSION.SDK_INT>=33) Button(onClick={reminderPermission.launch(Manifest.permission.POST_NOTIFICATIONS)},modifier=Modifier.fillMaxWidth()){Text(ui("Benarkan notifikasi","Allow notifications",english))}
+                            Button(onClick={tab=2},modifier=Modifier.fillMaxWidth()){Text(ui("Buka pengurusan peringatan","Open reminders",english))}
+                            Text(ui("Ketepatan masa masih bergantung pada tetapan bateri dan kebenaran Android.","Delivery timing still depends on Android battery settings and permissions.",english),color=Muted,fontSize=10.sp)
+                        }
+                        section("Waktu Solat","Waktu Solat","Zon GPS, pilihan kawasan dan jadual JAKIM.") {
+                            Text("Zon semasa: $prayerZone • ${prayerAreaName(prayerZone)}",color=Ink,fontWeight=FontWeight.SemiBold)
+                            Button(onClick={tab=3},modifier=Modifier.fillMaxWidth()){Text(ui("Buka waktu solat dan GPS","Open prayer times and GPS",english))}
+                            Text(ui("Jadual menggunakan e-Solat JAKIM; cache digunakan apabila tiada rangkaian.","Schedules use JAKIM e-Solat; cache is used offline.",english),color=Muted,fontSize=11.sp)
+                        }
+                        section("Gaji & Kewangan","Gaji & Kewangan","Gaji JANM, pencen KWAP, cukai HASiL dan maklumat PERKESO.") {
+                            Button(onClick={tab=4},modifier=Modifier.fillMaxWidth()){Text(ui("Buka jadual gaji & kewangan","Open salary & finance",english))}
+                            Text(ui("PERKESO tidak mempunyai tarikh bayaran bulanan tetap seperti gaji JANM. Tiada tarikh bayaran rekaan akan dipaparkan.","PERKESO does not have a fixed monthly payday like JANM. No invented payment dates will be shown.",english),color=Muted,fontSize=11.sp)
+                            Text("Sumber semakan: JANM • KWAP • HASiL",color=Muted,fontSize=10.sp)
+                        }
+                        section("Tema & Bahasa","Tema & Bahasa","Bahasa Melayu, English dan tema visual.") {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text(if(english) "English" else "Bahasa Melayu",color=Teal,modifier=Modifier.weight(1f))
+                                TextButton(onClick={english=false;context.getSharedPreferences("calendar",0).edit().putBoolean("english",false).apply()}){Text("BM")}
+                                TextButton(onClick={english=true;context.getSharedPreferences("calendar",0).edit().putBoolean("english",true).apply()}){Text("EN")}
+                            }
+                            malaysiaThemes.chunked(2).forEach { pair ->
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+                                    pair.forEach { option ->
+                                        Card(modifier=Modifier.weight(1f).clickable { themeId=option.id;context.getSharedPreferences("calendar",0).edit().putString("theme_id",option.id).apply() },shape=RoundedCornerShape(12.dp),border=if(themeId==option.id) androidx.compose.foundation.BorderStroke(2.dp,option.accent) else null,colors=CardDefaults.cardColors(containerColor=option.surface)) {
+                                            Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                                Box(Modifier.fillMaxWidth().height(8.dp).background(option.accent,RoundedCornerShape(5.dp)))
+                                                Text(option.name,color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                                                Text(if(themeId==option.id) ui("Dipilih","Selected",english) else ui("Pilih tema","Choose theme",english),color=option.accent,fontSize=10.sp)
                                             }
                                         }
                                     }
                                 }
-                                Text(ui("Motif Malaysia: Jalur Gemilang • Songket • Bunga Raya","Malaysia motifs: Jalur Gemilang • Songket • Hibiscus",english),color=activeTheme.accent,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
-                                Divider()
-                                Text(ui("Tentang aplikasi","About app",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
-                                Text(ui("KALENDAR MALAYSIA","MALAYSIA CALENDAR",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=14.sp)
-                                Text(ui("Direka untuk memudahkan semakan cuti Malaysia, cuti sekolah, acara peribadi, peringatan, waktu solat dan tarikh gaji dalam satu aplikasi.","Designed to help you check Malaysian holidays, school breaks, personal events, reminders, prayer times and payday dates in one app.",english),color=Muted,fontSize=12.sp)
-                                Text("Developer: @NCP",color=activeTheme.accent,fontWeight=FontWeight.Bold,fontSize=13.sp)
-                                Divider()
-                                Text("BACKUP & RESTORE",fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=15.sp)
-                                Text("Eksport acara peribadi dan tetapan aplikasi ke satu fail JSON. Simpan fail ini untuk dipindahkan ke telefon baharu.",color=Muted,fontSize=12.sp)
-                                Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()) { Text("EKSPORT BACKUP") }
-                                OutlinedButton(onClick={importBackup.launch("application/json")},modifier=Modifier.fillMaxWidth()) { Text("RESTORE BACKUP") }
-                                OutlinedButton(onClick={exportSnapshot.launch("Kalendar-Malaysia-Snapshot-Pra-Restore.json")},enabled=snapshotAvailable,modifier=Modifier.fillMaxWidth()) { Text("EKSPORT SNAPSHOT PRA-RESTORE") }
-                                Text(backupStatus,color=activeTheme.accent,fontSize=12.sp)
-                                Text("Snapshot ialah salinan keadaan telefon sebelum restore. Ia boleh dieksport dan dipulihkan semula menggunakan RESTORE BACKUP.",color=Muted,fontSize=10.sp)
-                                Text("Versi 1.0.0 • Kalendar Malaysia",color=activeTheme.accent,fontSize=12.sp)
                             }
+                        }
+                        section("Privasi & Offline","Privasi & Offline","Data peribadi disimpan pada telefon dan fungsi asas boleh digunakan tanpa internet.") {
+                            Text(ui("Acara dan tetapan disimpan secara setempat. Data sumber rasmi memerlukan internet untuk kemas kini; data cache boleh digunakan ketika offline.","Events and settings are stored locally. Official source updates require internet; cached data remains available offline.",english),color=Muted,fontSize=12.sp)
+                        }
+                        section("Maklumat Aplikasi","Maklumat Aplikasi","Versi dan maklumat pembangun.") {
+                            Text("KALENDAR MALAYSIA",color=activeTheme.blue,fontWeight=FontWeight.ExtraBold,fontSize=16.sp)
+                            Text("Versi 1.0.0 • Developer: @NCP",color=Ink,fontSize=12.sp)
+                        }
+                        section("Backup & Restore","Backup & Restore","Eksport dan pulihkan data aplikasi tanpa Google Drive.") {
+                            Text("Eksport acara peribadi dan tetapan ke satu fail JSON untuk dipindahkan ke telefon baharu.",color=Muted,fontSize=12.sp)
+                            Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()){Text("EKSPORT BACKUP")}
+                            OutlinedButton(onClick={importBackup.launch("application/json")},modifier=Modifier.fillMaxWidth()){Text("RESTORE BACKUP")}
+                            OutlinedButton(onClick={exportSnapshot.launch("Kalendar-Malaysia-Snapshot-Pra-Restore.json")},enabled=snapshotAvailable,modifier=Modifier.fillMaxWidth()){Text("EKSPORT SNAPSHOT PRA-RESTORE")}
+                            Text(backupStatus,color=activeTheme.accent,fontSize=12.sp)
                         }
                     }
                     6 -> {
@@ -975,6 +931,35 @@ private fun holidayAppliesToState(h: JSONObject, state: String): Boolean {
 }
 private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String): List<JSONObject> =
     holidays.filter { holidayAppliesToState(it, state) }
+
+
+@Composable
+private fun SettingsAccordionSection(
+    title:String,
+    summary:String,
+    expanded:Boolean,
+    onToggle:()->Unit,
+    content:@Composable ColumnScope.()->Unit
+) {
+    Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick=onToggle).padding(horizontal=15.dp,vertical=14.dp),
+                verticalAlignment=Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text(title,color=MalaysiaBlue,fontWeight=FontWeight.Bold,fontSize=14.sp)
+                    Text(summary,color=Muted,fontSize=11.sp)
+                }
+                Text(if(expanded) "−" else "+",color=Teal,fontSize=22.sp,fontWeight=FontWeight.Bold)
+            }
+            if(expanded) {
+                Divider()
+                Column(Modifier.fillMaxWidth().padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=content)
+            }
+        }
+    }
+}
 
 @Composable
 private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<CalendarEvent>,holidays:List<JSONObject>,schoolBreaks:List<Pair<String,JSONArray>>,gridHeight: androidx.compose.ui.unit.Dp = 280.dp,english:Boolean = false,dayTextColor:Color = Ink,selectedColor:Color = Teal,state:String = "Semua Negeri",onSelect:(LocalDate)->Unit) {
