@@ -292,50 +292,119 @@ private fun KalendarMalaysiaApp(context: Context) {
     var backupStatus by remember { mutableStateOf("Backup belum dibuat.") }
     val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
-            val prefs = context.getSharedPreferences("calendar", Context.MODE_PRIVATE)
-            val root = JSONObject().put("format","kalendar-malaysia-backup").put("version",1)
+            val root = JSONObject().put("format","kalendar-malaysia-backup").put("version",2)
+                .put("createdAt",System.currentTimeMillis())
             val stores = JSONObject()
             listOf("calendar","calendar_prayer").forEach { name ->
                 val values = JSONObject()
                 context.getSharedPreferences(name,Context.MODE_PRIVATE).all.forEach { (key,value) ->
-                    when(value) {
-                        is String -> values.put(key,JSONObject().put("type","s").put("value",value))
-                        is Boolean -> values.put(key,JSONObject().put("type","b").put("value",value))
-                        is Int -> values.put(key,JSONObject().put("type","i").put("value",value))
-                        is Long -> values.put(key,JSONObject().put("type","l").put("value",value))
-                        is Float -> values.put(key,JSONObject().put("type","f").put("value",value.toDouble()))
+                    val item = when(value) {
+                        is String -> JSONObject().put("type","s").put("value",value)
+                        is Boolean -> JSONObject().put("type","b").put("value",value)
+                        is Int -> JSONObject().put("type","i").put("value",value)
+                        is Long -> JSONObject().put("type","l").put("value",value)
+                        is Float -> JSONObject().put("type","f").put("value",value.toDouble())
+                        is Set<*> -> JSONObject().put("type","ss").put("value",JSONArray(value.map { it as? String ?: error("Nilai set tidak sah: $key") }))
+                        else -> error("Jenis data tidak disokong untuk kunci $key")
                     }
+                    values.put(key,item)
                 }
                 stores.put(name,values)
             }
             root.put("preferences",stores)
-            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(root.toString(2)) } ?: error("Gagal menulis fail.")
-        }.onSuccess { backupStatus="Backup berjaya disimpan." }.onFailure { backupStatus="Backup gagal: ${it.message}" }
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(root.toString(2)) }
+                ?: error("Gagal menulis fail.")
+        }.onSuccess { backupStatus="Backup berjaya disimpan (JSON offline)." }
+            .onFailure { backupStatus="Backup gagal: ${it.message}" }
     }
     val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) runCatching {
             val raw=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Fail tidak boleh dibaca.")
             val root=JSONObject(raw)
-            require(root.optString("format")=="kalendar-malaysia-backup" && root.optInt("version")==1) { "Format atau versi backup tidak sah." }
+            require(root.optString("format")=="kalendar-malaysia-backup" && root.optInt("version") in 1..2) { "Format atau versi backup tidak sah." }
             val stores=root.getJSONObject("preferences")
-            listOf("calendar","calendar_prayer").forEach { name ->
-                val values=stores.optJSONObject(name) ?: return@forEach
-                val editor=context.getSharedPreferences(name,Context.MODE_PRIVATE).edit()
+            val names=listOf("calendar","calendar_prayer")
+            val validated=linkedMapOf<String,MutableMap<String,Any>>()
+            names.forEach { name ->
+                val values=stores.optJSONObject(name) ?: error("Data $name tiada dalam backup.")
+                val parsed=linkedMapOf<String,Any>()
                 val keys=values.keys()
                 while(keys.hasNext()) {
-                    val key=keys.next(); val item=values.getJSONObject(key)
-                    when(item.optString("type")) {
-                        "s" -> editor.putString(key,item.optString("value"))
-                        "b" -> editor.putBoolean(key,item.optBoolean("value"))
-                        "i" -> editor.putInt(key,item.optInt("value"))
-                        "l" -> editor.putLong(key,item.optLong("value"))
-                        "f" -> editor.putFloat(key,item.optDouble("value").toFloat())
+                    val key=keys.next()
+                    val item=values.getJSONObject(key)
+                    val value:Any=when(item.optString("type")) {
+                        "s" -> item.getString("value")
+                        "b" -> item.getBoolean("value")
+                        "i" -> item.getInt("value")
+                        "l" -> item.getLong("value")
+                        "f" -> item.getDouble("value").toFloat()
+                        "ss" -> {
+                            val array=item.getJSONArray("value")
+                            (0 until array.length()).map { array.getString(it) }.toSet()
+                        }
+                        else -> error("Jenis data tidak disokong: $name/$key")
+                    }
+                    parsed[key]=value
+                }
+                validated[name]=parsed
+            }
+            val restoredEvents=validated["calendar"]?.get("events") as? String ?: "[]"
+            val parsedEvents=JSONArray(restoredEvents)
+            val eventList=(0 until parsedEvents.length()).map { index ->
+                val item=parsedEvents.getJSONObject(index)
+                CalendarEvent(item.getLong("id"),item.getString("date"),item.getString("title"),item.optString("note"),item.optString("time","09:00"))
+            }
+            require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
+            require(eventList.map { it.id }.distinct().size==eventList.size) { "Backup mengandungi ID acara pendua." }
+
+            val snapshots=names.associateWith { name -> context.getSharedPreferences(name,Context.MODE_PRIVATE).all.toMap() }
+            val snapshotJson=JSONObject().put("savedAt",System.currentTimeMillis())
+            names.forEach { name ->
+                val values=JSONObject()
+                snapshots.getValue(name).forEach { (key,value) ->
+                    val item=when(value) {
+                        is String -> JSONObject().put("type","s").put("value",value)
+                        is Boolean -> JSONObject().put("type","b").put("value",value)
+                        is Int -> JSONObject().put("type","i").put("value",value)
+                        is Long -> JSONObject().put("type","l").put("value",value)
+                        is Float -> JSONObject().put("type","f").put("value",value.toDouble())
+                        is Set<*> -> JSONObject().put("type","ss").put("value",JSONArray(value.map { it.toString() }))
+                        else -> error("Tidak dapat membuat snapshot: $key")
+                    }
+                    values.put(key,item)
+                }
+                snapshotJson.put(name,values)
+            }
+            context.openFileOutput("kalendar-malaysia-pre-restore.json",Context.MODE_PRIVATE).bufferedWriter().use { it.write(snapshotJson.toString()) }
+
+            fun writeStore(name:String, values:Map<String,Any>) {
+                val editor=context.getSharedPreferences(name,Context.MODE_PRIVATE).edit().clear()
+                values.forEach { (key,value) ->
+                    when(value) {
+                        is String -> editor.putString(key,value)
+                        is Boolean -> editor.putBoolean(key,value)
+                        is Int -> editor.putInt(key,value)
+                        is Long -> editor.putLong(key,value)
+                        is Float -> editor.putFloat(key,value)
+                        is Set<*> -> editor.putStringSet(key,value.filterIsInstance<String>().toSet())
                     }
                 }
                 check(editor.commit()) { "Gagal memulihkan $name." }
             }
+            try {
+                names.forEach { name -> writeStore(name,validated.getValue(name)) }
+            } catch (failure:Exception) {
+                names.forEach { name -> runCatching { writeStore(name,snapshots.getValue(name)) } }
+                throw failure
+            }
+            events=eventList
+            eventList.forEach { ReminderScheduler.schedule(context,it.id,it.date,it.time,it.title,it.note) }
+            state=context.getSharedPreferences("calendar",0).getString("state","Semua Negeri") ?: "Semua Negeri"
+            english=context.getSharedPreferences("calendar",0).getBoolean("english",false)
+            themeId=context.getSharedPreferences("calendar",0).getString("theme_id","jalur") ?: "jalur"
+            prayerZone=context.getSharedPreferences("calendar_prayer",0).getString("zone","SGR01") ?: "SGR01"
         }.onSuccess {
-            backupStatus="Restore berjaya. Buka semula aplikasi untuk memuatkan semua tetapan."
+            backupStatus="Restore berjaya. Snapshot sebelum restore disimpan dalam storan dalaman; peringatan acara dipasang semula."
         }.onFailure { backupStatus="Restore gagal: ${it.message}" }
     }
     LaunchedEffect(prayerZone) {
