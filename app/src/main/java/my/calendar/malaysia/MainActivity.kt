@@ -642,6 +642,31 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     5 -> {
+                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                                Text(ui("PUSAT JADUAL MALAYSIA","MALAYSIA SCHEDULES HUB",english),color=Color(0xFFFFD76A),fontWeight=FontWeight.ExtraBold,fontSize=12.sp,letterSpacing=1.sp)
+                                Text(ui("Semakan sumber & penyegerakan","Source status & automatic sync",english),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)
+                                Text(ui("Kalendar cuti, cuti sekolah, gaji dan waktu solat menggunakan sumber data berasingan. Aplikasi cuba menyegerakkan data semasa dibuka dan apabila tahun atau zon berubah.","Holiday calendar, school breaks, salary and prayer times use separate data sources. The app attempts to sync when opened and when year or zone changes.",english),color=Color(0xFFD5E6F5),fontSize=12.sp)
+                                Divider(color=Color.White.copy(alpha=0.25f))
+                                val prefs = context.getSharedPreferences("calendar",0)
+                                val calendarStamp = prefs.getLong("calendar_updated_${month.year}",0L)
+                                val salaryStamp = prefs.getLong("salary_updated_${YearMonth.now().year}",0L)
+                                val prayerStamp = context.getSharedPreferences("calendar_prayer",0).getLong("updated_${prayerZone}_${YearMonth.now()}",0L)
+                                @Composable fun sourceLine(name:String,stamp:Long,detail:String) {
+                                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(name,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                                            Text(detail,color=Color(0xFFD5E6F5),fontSize=10.sp)
+                                        }
+                                        Text(if(stamp>0) java.text.SimpleDateFormat("dd/MM HH:mm",Locale.getDefault()).format(java.util.Date(stamp)) else ui("Cache / belum sync","Cache / not synced",english),color=Color(0xFFFFD76A),fontSize=10.sp,fontWeight=FontWeight.Bold)
+                                    }
+                                }
+                                sourceLine(ui("Cuti umum & cuti sekolah","Public & school holidays",english),calendarStamp,"calendar_${month.year}.json")
+                                sourceLine(ui("Gaji penjawat awam","Public-service salary",english),salaryStamp,"salary_${YearMonth.now().year}.json • JANM")
+                                sourceLine(ui("Waktu solat JAKIM","JAKIM prayer times",english),prayerStamp,"e-Solat • $prayerZone")
+                                Text(ui("SOCSO, cukai pendapatan dan jadual peperiksaan SPM belum mempunyai suapan rasmi yang disambungkan dalam versi ini. Maklumat tersebut tidak akan dipaparkan sebagai data langsung sehingga sumber sah disediakan.","SOCSO, income tax and SPM exam schedules do not yet have connected official feeds in this version. They will not be shown as live data until verified sources are available.",english),color=Color(0xFFFFE0A0),fontSize=10.sp)
+                            }
+                        }
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(ui("Paparan cuti","Holiday display",english),fontWeight=FontWeight.Bold,color=Ink)
