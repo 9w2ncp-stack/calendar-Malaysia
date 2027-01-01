@@ -109,6 +109,8 @@ private fun hijriLabel(date: LocalDate): String = try {
     "${h.get(ChronoField.DAY_OF_MONTH)} ${months[h.get(ChronoField.MONTH_OF_YEAR)]} ${h.get(ChronoField.YEAR)}H"
 } catch (_: Exception) { "Tarikh Hijri tidak tersedia" }
 
+private fun hijriDayLabel(date: LocalDate): String = try { HijrahDate.from(date).get(ChronoField.DAY_OF_MONTH).toString() } catch (_: Exception) { "" }
+
 private fun islamicOccasion(date: LocalDate): String? = try {
     val h = HijrahDate.from(date)
     val day = h.get(ChronoField.DAY_OF_MONTH)
@@ -284,6 +286,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
                     val breakGroup=schoolBreaks.firstOrNull { (_, period) -> date.toString() >= period.optString(0) && date.toString() <= period.optString(1) }?.first
                     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(44.dp).background(if(date==selected)Teal else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
                         Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else Ink,fontSize=15.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
+                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else Muted,fontSize=8.sp,lineHeight=9.sp)
                         val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
                         if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=10.sp,lineHeight=11.sp)
                         else if (hasEvent) Text("📌",fontSize=9.sp,lineHeight=10.sp)
