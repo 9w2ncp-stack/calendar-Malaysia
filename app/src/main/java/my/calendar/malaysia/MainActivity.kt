@@ -144,7 +144,7 @@ private fun islamicOccasion(date: LocalDate): String? = try {
         month == 12 && day == 10 -> "Aidiladha (anggaran)"
         else -> null
     }
-} 
+} catch (_: Exception) { null }
 
 @Composable
 private fun KalendarMalaysiaApp(context: Context) {
