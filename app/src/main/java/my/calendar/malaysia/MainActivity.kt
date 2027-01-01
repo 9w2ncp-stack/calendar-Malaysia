@@ -574,7 +574,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Column(Modifier.padding(horizontal=13.dp, vertical=9.dp)) {
                                 Text(ui("HARI INI","TODAY",english)+" • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
                                 Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
-                                Text("Hijri: ${hijriLabel(LocalDate.now())}",color=Color(0xFF8ADBD2),fontSize=12.sp)
+                                Text(ui("Hijri: ${hijriLabel(LocalDate.now())}","Hijri: ${hijriLabel(LocalDate.now(),true)}",english),color=Color(0xFF8ADBD2),fontSize=12.sp)
                                 Text(ui("Kalendar • Cuti • Peristiwa Malaysia","Calendar • Holidays • Malaysian events",english),color=Color(0xFFB9C8D4),fontSize=12.sp)
                             }
                         }
@@ -594,7 +594,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Card(shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=10.dp, vertical=7.dp)) {
                                 Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
-                                Text("Hijri: ${hijriLabel(selected)}",color=Teal,fontSize=10.sp)
+                                Text(ui("Hijri: ${hijriLabel(selected)}","Hijri: ${hijriLabel(selected,true)}",english),color=Teal,fontSize=10.sp)
                                 islamicOccasion(selected)?.let { Text("🕌 $it",color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
                                 if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text(ui("Tiada acara direkodkan.","No events recorded.",english),color=Muted,fontSize=12.sp)
                                 selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(holidayTitle(h.optString("name"),english),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
@@ -816,7 +816,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Spacer(Modifier.height(10.dp))
                         }
                         section("Kalendar & Cuti","Kalendar & Cuti","Pilihan negeri, cuti umum dan cuti sekolah.") {
-                            Text("Negeri dipilih: $state",color=Teal,fontWeight=FontWeight.SemiBold)
+                            Text(ui("Negeri dipilih: $state","Selected state: ${stateNameEnglish(state)}",english),color=Teal,fontWeight=FontWeight.SemiBold)
                             Text(ui("Paparan cuti umum dan cuti sekolah Kumpulan A/B mengikut negeri pilihan.","Public and school holidays for Group A/B follow the selected state.",english),color=Muted,fontSize=12.sp)
                             OutlinedButton(onClick={showStates=true},modifier=Modifier.fillMaxWidth()){Text(ui("Pilih negeri / Wilayah Persekutuan","Choose state / Federal Territory",english))}
                             Text(ui("Data cuti: ","Holiday data: ",english)+if(dataUpdated) ui("Dikemas kini","Updated",english) else ui("Cache / belum disegerakkan","Cached / not synced",english),color=Muted,fontSize=11.sp)
@@ -825,7 +825,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Text(calendarSyncStatus,color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
                             if(deviceCalendars.isEmpty() && DeviceCalendarSync.hasPermissions(context)) deviceCalendars=DeviceCalendarSync.calendars(context)
                             if(!DeviceCalendarSync.hasPermissions(context)) {
-                                Button(onClick={calendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR))},modifier=Modifier.fillMaxWidth()){Text("Benarkan akses kalendar")}
+                                Button(onClick={calendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR))},modifier=Modifier.fillMaxWidth()){Text(ui("Benarkan akses kalendar","Allow calendar access",english))}
                             } else {
                                 deviceCalendars.forEach { cal ->
                                     Row(Modifier.fillMaxWidth().clickable { selectedDeviceCalendarId=cal.id;context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply() }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -835,14 +835,14 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 }
                                 Button(onClick={
                                     val id=selectedDeviceCalendarId
-                                    if(id<0) calendarSyncStatus="Pilih kalendar dahulu."
+                                    if(id<0) calendarSyncStatus=ui("Pilih kalendar dahulu.","Select a calendar first.",english)
                                     else refreshScope.launch {
-                                        calendarSyncStatus="Sedang menyegerakkan…"
+                                        calendarSyncStatus=ui("Sedang menyegerakkan…","Syncing…",english)
                                         runCatching { withContext(Dispatchers.IO) { DeviceCalendarSync.sync(context,id,events) } }
                                             .onSuccess { (merged,status) -> events=merged;saveEvents(context,merged);merged.forEach { ReminderScheduler.schedule(context,it.id,it.date,it.time,it.title,it.note) };calendarSyncStatus=status }
-                                            .onFailure { calendarSyncStatus="Sync gagal: ${it.message ?: "ralat tidak diketahui"}" }
+                                            .onFailure { calendarSyncStatus=ui("Sync gagal: ${it.message ?: "ralat tidak diketahui"}","Sync failed: ${it.message ?: "unknown error"}",english) }
                                     }
-                                },modifier=Modifier.fillMaxWidth()){Text("SYNC SEKARANG")}
+                                },modifier=Modifier.fillMaxWidth()){Text(ui("SYNC SEKARANG","SYNC NOW",english))}
                             }
                             Text(ui("Acara bertanda KMY diselaraskan dengan kalendar yang dipilih. Uji konflik dan pemadaman sebelum penggunaan kritikal.","KMY-tagged events sync with the selected calendar. Test conflicts and deletions before critical use.",english),color=Muted,fontSize=10.sp)
                         }
@@ -853,13 +853,13 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Text(ui("Ketepatan masa masih bergantung pada tetapan bateri dan kebenaran Android.","Delivery timing still depends on Android battery settings and permissions.",english),color=Muted,fontSize=10.sp)
                         }
                         section("Waktu Solat","Waktu Solat","Zon GPS, pilihan kawasan dan jadual JAKIM.") {
-                            Text("Zon semasa: $prayerZone • ${prayerAreaName(prayerZone)}",color=Ink,fontWeight=FontWeight.SemiBold)
+                            Text(ui("Zon semasa: $prayerZone • ${prayerAreaName(prayerZone)}","Current zone: $prayerZone • ${prayerAreaName(prayerZone)}",english),color=Ink,fontWeight=FontWeight.SemiBold)
                             Button(onClick={tab=3},modifier=Modifier.fillMaxWidth()){Text(ui("Buka waktu solat dan GPS","Open prayer times and GPS",english))}
                             Text(ui("Jadual menggunakan e-Solat JAKIM; cache digunakan apabila tiada rangkaian.","Schedules use JAKIM e-Solat; cache is used offline.",english),color=Muted,fontSize=11.sp)
                         }
                         section("Gaji & Kewangan","Gaji & Kewangan","Gaji JANM, pencen KWAP dan tarikh pembayaran sendiri.") {
                             Button(onClick={tab=4},modifier=Modifier.fillMaxWidth()){Text(ui("Buka jadual gaji & kewangan","Open salary & finance",english))}
-                            Text("Sumber jadual penjawat awam: JANM",color=Muted,fontSize=10.sp)
+                            Text(ui("Sumber jadual penjawat awam: JANM","Public service schedule source: JANM",english),color=Muted,fontSize=10.sp)
                         }
                         section("Tema & Bahasa","Tema & Bahasa","Bahasa Melayu, English dan tema visual.") {
                             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -886,13 +886,13 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                         section("Maklumat Aplikasi","Maklumat Aplikasi","Versi dan maklumat pembangun.") {
                             Text("KALENDAR MALAYSIA",color=activeTheme.blue,fontWeight=FontWeight.ExtraBold,fontSize=16.sp)
-                            Text("Versi 1.0.0 • Developer: @NCP",color=Ink,fontSize=12.sp)
+                            Text(ui("Versi 1.0.0 • Pembangun: @NCP","Version 1.0.0 • Developer: @NCP",english),color=Ink,fontSize=12.sp)
                         }
                         section("Backup & Restore","Backup & Restore","Eksport dan pulihkan data aplikasi tanpa Google Drive.") {
-                            Text("Eksport acara peribadi dan tetapan ke satu fail JSON untuk dipindahkan ke telefon baharu.",color=Muted,fontSize=12.sp)
-                            Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()){Text("EKSPORT BACKUP")}
-                            OutlinedButton(onClick={importBackup.launch("application/json")},modifier=Modifier.fillMaxWidth()){Text("RESTORE BACKUP")}
-                            OutlinedButton(onClick={exportSnapshot.launch("Kalendar-Malaysia-Snapshot-Pra-Restore.json")},enabled=snapshotAvailable,modifier=Modifier.fillMaxWidth()){Text("EKSPORT SNAPSHOT PRA-RESTORE")}
+                            Text(ui("Eksport acara peribadi dan tetapan ke satu fail JSON untuk dipindahkan ke telefon baharu.","Export personal events and settings to one JSON file for transfer to a new phone.",english),color=Muted,fontSize=12.sp)
+                            Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()){Text(ui("EKSPORT BACKUP","EXPORT BACKUP",english))}
+                            OutlinedButton(onClick={importBackup.launch("application/json")},modifier=Modifier.fillMaxWidth()){Text(ui("RESTORE BACKUP","RESTORE BACKUP",english))}
+                            OutlinedButton(onClick={exportSnapshot.launch("Kalendar-Malaysia-Snapshot-Pra-Restore.json")},enabled=snapshotAvailable,modifier=Modifier.fillMaxWidth()){Text(ui("EKSPORT SNAPSHOT PRA-RESTORE","EXPORT PRE-RESTORE SNAPSHOT",english))}
                             Text(backupStatus,color=activeTheme.accent,fontSize=12.sp)
                         }
                     }
@@ -906,7 +906,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Divider()
                                 Text(ui("Dibangunkan oleh","Developed by",english),color=Muted,fontSize=12.sp)
                                 Text("@NCP",color=activeTheme.accent,fontWeight=FontWeight.ExtraBold,fontSize=24.sp)
-                                Text("Versi 1.0.0",color=Ink,fontWeight=FontWeight.SemiBold)
+                                Text(ui("Versi 1.0.0","Version 1.0.0",english)),color=Ink,fontWeight=FontWeight.SemiBold)
                                 Text(ui("Terima kasih kerana menggunakan Kalender Malaysia.","Thank you for using Kalender Malaysia.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
                             }
                         }
@@ -1077,7 +1077,7 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
                 Text(eventCategoryLabel(event.category)+" • "+event.date+" • "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                 if(event.category=="birthday" && event.birthDate.isNotBlank()) {
                     val born=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
-                    if(born!=null) Text("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale("ms","MY"))} • ${hijriLabel(born)}",color=Muted,fontSize=10.sp)
+                    if(born!=null) Text(ui("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale("ms","MY"))} • ${hijriLabel(born)}","Born: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • Age: ${java.time.Period.between(born,LocalDate.now()).years} years • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale.ENGLISH)} • ${hijriLabel(born,true)}",english),color=Muted,fontSize=10.sp)
                 }
                 if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp)
             }
