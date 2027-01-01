@@ -501,7 +501,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     "SWK07" to "Samarahan, Simunjan dan Serian",
                                     "SWK08" to "Kuching, Bau dan Lundu",
                                     "SWK09" to "Sri Aman, Betong dan kawasan berkaitan",
-                                    "SBH01" to "Sandakan, B 실 dan kawasan timur laut",
+                                    "SBH01" to "Sandakan, Beluran dan kawasan timur laut",
                                     "SBH02" to "Beluran, Telupid dan kawasan berkaitan",
                                     "SBH03" to "Lahad Datu, Kunak dan kawasan berkaitan",
                                     "SBH04" to "Tawau, Semporna dan kawasan berkaitan",
