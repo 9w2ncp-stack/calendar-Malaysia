@@ -12,6 +12,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -174,7 +176,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 }
             }
         }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal=18.dp)) {
+            Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal=18.dp)) {
                 Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -218,9 +220,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                     }
                     1 -> {
                         Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text("Tambah acara")}
-                        LazyColumn { items(events.sortedBy{it.date}) { e ->
+                        events.sortedBy { it.date }.forEach { e ->
                             EventCard(e,onDelete={events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
-                        } }
+                        }
                     }
                     2 -> {
                         Text("Peringatan acara",color=Ink,fontWeight=FontWeight.Bold)
