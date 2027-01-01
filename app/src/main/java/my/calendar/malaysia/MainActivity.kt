@@ -798,7 +798,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     val item=payments.optJSONObject(i) ?: JSONObject()
                                     val paymentDate=runCatching{LocalDate.parse(item.optString("date"))}.getOrNull()
                                     if(paymentDate!=null) {
-                                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(activeTheme.canvas.copy(alpha=0.72f)).padding(horizontal=13.dp,vertical=13.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                        Row(Modifier.fillMaxWidth().background(activeTheme.canvas.copy(alpha=0.72f),RoundedCornerShape(13.dp)).padding(horizontal=13.dp,vertical=13.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                                             Text(if(english) paymentDate.month.getDisplayName(TextStyle.FULL,Locale.ENGLISH) else paymentDate.month.getDisplayName(TextStyle.FULL,Locale("ms","MY")).replaceFirstChar{it.uppercase(Locale("ms","MY"))},color=Ink,fontSize=14.sp,fontWeight=FontWeight.Medium,modifier=Modifier.weight(1f))
                                             Text(paymentDate.format(DateTimeFormatter.ofPattern(if(english) "dd MMM yyyy" else "dd MMM yyyy",locale)),color=activeTheme.accent,fontSize=14.sp,fontWeight=FontWeight.Bold)
                                         }
@@ -917,7 +917,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Divider()
                                 Text(ui("Dibangunkan oleh","Developed by",english),color=Muted,fontSize=12.sp)
                                 Text("@NCP",color=activeTheme.accent,fontWeight=FontWeight.ExtraBold,fontSize=24.sp)
-                                Text(ui("Versi 1.0.0","Version 1.0.0",english)),color=Ink,fontWeight=FontWeight.SemiBold)
+                                Text(ui("Versi 1.0.0","Version 1.0.0",english),color=Ink,fontWeight=FontWeight.SemiBold)
                                 Text(ui("Terima kasih kerana menggunakan Kalender Malaysia.","Thank you for using Kalender Malaysia.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
                             }
                         }
