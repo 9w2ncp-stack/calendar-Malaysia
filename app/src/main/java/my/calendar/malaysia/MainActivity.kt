@@ -1,7 +1,12 @@
 package my.calendar.malaysia
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,7 +49,8 @@ private val Ink = Color(0xFF102A43)
 private val Teal = Color(0xFFB21F2D)
 private val GroupAColor = Color(0xFFFFE6A6)
 private val GroupBColor = Color(0xFFDCE8F7)
-private val Canvas = Color(0xFFF7F5F0)
+private val Canvas = Color(0xFFF5F7FA)
+private val MalaysiaSurface = Color(0xFFFFFCF5)
 private val Muted = Color(0xFF687887)
 private val MalaysiaBlue = Color(0xFF073B78)
 private val MalaysiaGold = Color(0xFFFFC928)
@@ -176,6 +182,22 @@ private fun KalendarMalaysiaApp(context: Context) {
     var refreshStatus by remember { mutableStateOf("Kemas kini automatik semasa aplikasi dibuka.") }
     var lastRefresh by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getString("last_manual_refresh", "") ?: "") }
     val refreshScope = rememberCoroutineScope()
+    var gpsStatus by remember { mutableStateOf("Lokasi belum dikesan") }
+    var gpsBusy by remember { mutableStateOf(false) }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val allowed = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true || grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (allowed) refreshScope.launch {
+            gpsBusy = true
+            gpsStatus = ui("Mengesan lokasi dan zon solat…", "Detecting location and prayer zone…", english)
+            val zone = GpsZoneResolver.detectZone(context)
+            if (zone != null) {
+                prayerZone = zone
+                context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",zone).apply()
+                gpsStatus = ui("Zon GPS dikesan: $zone", "GPS zone detected: $zone", english)
+            } else gpsStatus = ui("Lokasi/zon tidak dapat dipastikan. Pilih zon secara manual.", "Could not confirm location/zone. Select the zone manually.", english)
+            gpsBusy = false
+        } else gpsStatus = ui("Kebenaran lokasi tidak diberikan. Pilihan zon manual masih tersedia.", "Location permission was not granted. Manual zone selection remains available.", english)
+    }
     LaunchedEffect(Unit) {
         refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true }
         withContext(Dispatchers.IO) {
@@ -217,7 +239,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     val selectedBreaks = schoolBreaks.filter { (_, period) -> dateKey >= period.optString(0) && dateKey <= period.optString(1) }
     val selectedEvents = events.filter { it.date == dateKey }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary=Teal, onPrimary=Color.White, secondary=MalaysiaBlue, onSecondary=Color.White, tertiary=MalaysiaGold, background=Canvas, surface=Color.White, onSurface=Ink)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary=Teal, onPrimary=Color.White, secondary=MalaysiaBlue, onSecondary=Color.White, tertiary=MalaysiaGold, background=Canvas, surface=MalaysiaSurface, onSurface=Ink)) {
         Scaffold(containerColor=Canvas, bottomBar={
             NavigationBar(containerColor=Color.White) {
                 listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Peringatan","Reminders",english),ui("Waktu Solat","Prayer",english),ui("Gaji","Payday",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
@@ -323,10 +345,29 @@ private fun KalendarMalaysiaApp(context: Context) {
                         events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
                     }
                     3 -> {
-                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp)) {
-                                Text(ui("Waktu solat Malaysia","Malaysia prayer times",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
-                                Text(ui("Data bersumberkan jadual e-Solat JAKIM. Pilih zon rasmi kawasan anda.","Data sourced from JAKIM e-Solat. Select your official local zone.",english),color=Muted,fontSize=12.sp)
+                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=MalaysiaSurface),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp)) {
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    Text(ui("Waktu solat Malaysia","Malaysia prayer times",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp,modifier=Modifier.weight(1f))
+                                    Icon(Icons.Default.LocationOn,null,tint=Teal)
+                                }
+                                Text(ui("Data waktu solat daripada e-Solat JAKIM. Kesan lokasi untuk cadangan zon automatik.","Prayer times from JAKIM e-Solat. Detect your location for an automatic zone suggestion.",english),color=Muted,fontSize=12.sp)
+                                Button(onClick={
+                                    val fine = ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
+                                    val coarse = ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED
+                                    if (fine || coarse) refreshScope.launch {
+                                        gpsBusy=true
+                                        gpsStatus=ui("Mengesan lokasi dan zon solat…","Detecting location and prayer zone…",english)
+                                        val zone=GpsZoneResolver.detectZone(context)
+                                        if(zone!=null){ prayerZone=zone; context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",zone).apply(); gpsStatus=ui("Zon GPS dikesan: $zone","GPS zone detected: $zone",english) }
+                                        else gpsStatus=ui("Lokasi/zon tidak dapat dipastikan. Pilih zon secara manual.","Could not confirm location/zone. Select the zone manually.",english)
+                                        gpsBusy=false
+                                    } else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
+                                },enabled=!gpsBusy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=MalaysiaBlue)) {
+                                    if(gpsBusy) CircularProgressIndicator(Modifier.size(18.dp),color=Color.White,strokeWidth=2.dp) else Icon(Icons.Default.MyLocation,null)
+                                    Spacer(Modifier.width(8.dp)); Text(ui("Kesan zon solat melalui GPS","Detect prayer zone with GPS",english))
+                                }
+                                Text(gpsStatus,color=Muted,fontSize=11.sp)
                                 OutlinedTextField(value=prayerZone,onValueChange={ prayerZone=it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(5); context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",prayerZone).apply() },label={Text(ui("Kod zon (contoh SGR01)","Zone code (e.g. SGR01)",english))},singleLine=true)
                                 Spacer(Modifier.height(8.dp))
                                 val todayPrayer = PrayerTimesRepository.today(prayerRows, LocalDate.now())
