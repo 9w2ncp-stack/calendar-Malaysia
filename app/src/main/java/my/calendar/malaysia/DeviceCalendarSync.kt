@@ -48,7 +48,7 @@ object DeviceCalendarSync {
                 val cleanNote = description.replace(Regex("\\[KMY:\\d+\\]"), "").trim()
                 if (localMatch != null) {
                     existing[localMatch.id] = externalId
-                    val values = ContentValues().apply { put(CalendarContract.Events.TITLE, localMatch.title); put(CalendarContract.Events.DESCRIPTION, (localMatch.note + "\\n[KMY:${localMatch.id}]").trim()); put(CalendarContract.Events.DTSTART, LocalDateTime.parse("${localMatch.date}T${localMatch.time}:00").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()); put(CalendarContract.Events.DTEND, LocalDateTime.parse("${localMatch.date}T${localMatch.time}:00").plusHours(1).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()) }
+                    val values = ContentValues().apply { put(CalendarContract.Events.TITLE, localMatch.title); put(CalendarContract.Events.DESCRIPTION, (localMatch.note + "\\n" + Regex("\\\\[MMV:\\\\d+\\\\]").find(description)?.value.orEmpty() + "\\n[KMY:${localMatch.id}]").trim()); put(CalendarContract.Events.DTSTART, LocalDateTime.parse("${localMatch.date}T${localMatch.time}:00").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()); put(CalendarContract.Events.DTEND, LocalDateTime.parse("${localMatch.date}T${localMatch.time}:00").plusHours(1).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()) }
                     resolver.update(CalendarContract.Events.CONTENT_URI.buildUpon().appendPath(externalId.toString()).build(), values, null, null)
                 } else if (marker == null && title.isNotBlank()) {
                     imported += CalendarEvent(-externalId, dt.toLocalDate().toString(), title, cleanNote, dt.format(DateTimeFormatter.ofPattern("HH:mm")))
