@@ -45,6 +45,7 @@ private val GroupAColor = Color(0xFFFFE2A8)
 private val GroupBColor = Color(0xFFDCEBFF)
 private val Canvas = Color(0xFFF4F7F8)
 private val Muted = Color(0xFF788694)
+private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun celebrationIcon(name: String): String = when {
     "Cina" in name -> "🧧"
     "Aidilfitri" in name -> "🌙"
@@ -137,7 +138,8 @@ private fun KalendarMalaysiaApp(context: Context) {
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var showStates by remember { mutableStateOf(false) }
-    val locale = Locale("ms","MY")
+    var english by remember { mutableStateOf(context.getSharedPreferences("calendar",0).getBoolean("english",false)) }
+    val locale = if (english) Locale.UK else Locale("ms","MY")
     var data by remember { mutableStateOf(loadHolidayData(context, YearMonth.now().year)) }
     var dataUpdated by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true } }
@@ -167,7 +169,7 @@ private fun KalendarMalaysiaApp(context: Context) {
     MaterialTheme(colorScheme = lightColorScheme(primary=Teal,secondary=Ink,background=Canvas,surface=Color.White)) {
         Scaffold(containerColor=Canvas, bottomBar={
             NavigationBar(containerColor=Color.White) {
-                listOf("Kalendar","Acara","Peringatan","Tetapan").forEachIndexed { i,label ->
+                listOf(ui("Kalendar","Calendar",english),ui("Acara","Events",english),ui("Peringatan","Reminders",english),ui("Tetapan","Settings",english)).forEachIndexed { i,label ->
                     NavigationBarItem(selected=tab==i,onClick={tab=i},icon={
                         Icon(listOf(Icons.Default.CalendarMonth,Icons.Default.Event,Icons.Default.Notifications,Icons.Default.Settings)[i],null)
                     },label={Text(label,fontSize=10.sp)})
@@ -179,7 +181,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("KALENDAR MALAYSIA",color=Teal,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
-                        Text(listOf("Rancang hari anda.","Acara peribadi","Peringatan anda","Tetapan kalendar")[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
+                        Text(listOf(ui("Rancang hari anda.","Plan your day.",english),ui("Acara peribadi","Personal events",english),ui("Peringatan anda","Your reminders",english),ui("Tetapan kalendar","Calendar settings",english))[tab],color=Ink,fontSize=21.sp,fontWeight=FontWeight.Bold)
                     }
                     Icon(Icons.Default.CalendarMonth,null,tint=Teal,modifier=Modifier.size(34.dp))
                 }
@@ -188,16 +190,16 @@ private fun KalendarMalaysiaApp(context: Context) {
                     0 -> {
                         Card(shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=Ink),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal=13.dp, vertical=9.dp)) {
-                                Text("HARI INI • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                                Text(ui("HARI INI","TODAY",english)+" • $state",color=Color(0xFF8ADBD2),fontSize=11.sp,fontWeight=FontWeight.Bold)
                                 Text(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},color=Color.White,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
                                 Text("Hijri: ${hijriLabel(LocalDate.now())}",color=Color(0xFF8ADBD2),fontSize=12.sp)
-                                Text("Kalendar • Cuti • Peristiwa Malaysia",color=Color(0xFFB9C8D4),fontSize=12.sp)
+                                Text(ui("Kalendar • Cuti • Peristiwa Malaysia","Calendar • Holidays • Malaysian events",english),color=Color(0xFFB9C8D4),fontSize=12.sp)
                             }
                         }
                         Row(Modifier.height(38.dp),verticalAlignment=Alignment.CenterVertically) {
                             Text(month.month.getDisplayName(TextStyle.FULL,locale).replaceFirstChar{it.uppercase(locale)}+" "+month.year,color=Ink,fontSize=19.sp,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
                             TextButton(onClick={month=month.minusMonths(1)}){Text("‹",fontSize=24.sp)}
-                            TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text("Hari ini")}
+                            TextButton(onClick={month=YearMonth.now();selected=LocalDate.now()}){Text(ui("Hari ini","Today",english))}
                             TextButton(onClick={month=month.plusMonths(1)}){Text("›",fontSize=24.sp)}
                         }
                         CalendarGrid(month,selected,events,selectedHolidaysForMonth(holidayNames, state),schoolBreaks,gridHeight=220.dp){selected=it}
@@ -207,43 +209,50 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text(selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy",locale)).replaceFirstChar{it.uppercase(locale)},fontWeight=FontWeight.Bold,color=Ink)
                                 Text("Hijri: ${hijriLabel(selected)}",color=Teal,fontSize=10.sp)
                                 islamicOccasion(selected)?.let { Text("🕌 $it",color=Ink,fontSize=11.sp,fontWeight=FontWeight.SemiBold) }
-                                if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text("Tiada acara direkodkan.",color=Muted,fontSize=12.sp)
+                                if(selectedHolidays.isEmpty() && selectedBreaks.isEmpty() && selectedEvents.isEmpty()) Text(ui("Tiada acara direkodkan.","No events recorded.",english),color=Muted,fontSize=12.sp)
                                 selectedHolidays.forEach { h -> Row(verticalAlignment=Alignment.CenterVertically) { Text(celebrationIcon(h.optString("name"))+"  ",fontSize=20.sp); Text(h.optString("name"),color=Teal,fontSize=15.sp,fontWeight=FontWeight.Bold) } }
                                 selectedBreaks.forEach { (group, period) -> Text("🎒 Kumpulan $group • "+period.optString(2),color=if(group=="A") Color(0xFF9A5A00) else Color(0xFF245A9B),fontSize=13.sp,fontWeight=FontWeight.SemiBold) }
                                 selectedEvents.forEach { Text("• "+it.title+(if(it.note.isBlank()) "" else " — "+it.note),color=Ink,fontSize=13.sp) }
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text("Tambah acara",fontSize=12.sp) }
+                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
                     }
                     1 -> {
-                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text("Tambah acara")}
+                        Button(onClick={title="";note="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Text(ui("Tambah acara","Add event",english))}
                         events.sortedBy { it.date }.forEach { e ->
                             EventCard(e,onDelete={events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0})
                         }
                     }
                     2 -> {
-                        Text("Peringatan acara",color=Ink,fontWeight=FontWeight.Bold)
+                        Text(ui("Peringatan acara","Event reminders",english),color=Ink,fontWeight=FontWeight.Bold)
                         Text("Acara yang disimpan dipaparkan di sini. Peringatan notifikasi berjadual akan diaktifkan selepas modul alarm dan kebenaran Android diuji.",color=Muted)
                         events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
                     }
                     else -> {
                         Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
-                                Text("Paparan cuti",fontWeight=FontWeight.Bold,color=Ink)
-                                Text("Persekutuan (lalai)",color=Muted,fontSize=12.sp)
-                                Text("Cuti sekolah Kumpulan A dan B menggunakan warna berbeza. Pilih negeri untuk memaparkan kumpulan yang berkenaan.",color=Muted,fontSize=12.sp)
+                                Text(ui("Paparan cuti","Holiday display",english),fontWeight=FontWeight.Bold,color=Ink)
+                                Text(ui("Persekutuan (lalai)","Federal (default)",english),color=Muted,fontSize=12.sp)
+                                Text(ui("Cuti sekolah Kumpulan A dan B menggunakan warna berbeza. Pilih negeri untuk memaparkan kumpulan yang berkenaan.","School holidays for Groups A and B use different colours. Choose a state to show the relevant group.",english),color=Muted,fontSize=12.sp)
                                 Divider()
-                                Text("Negeri kalendar",fontWeight=FontWeight.Bold,color=Ink)
+                                Text(ui("Negeri kalendar","Calendar state",english),fontWeight=FontWeight.Bold,color=Ink)
                                 Text(state,color=Teal)
-                                TextButton(onClick={showStates=true}){Text("Pilih negeri / Wilayah Persekutuan")}
+                                TextButton(onClick={showStates=true}){Text(ui("Pilih negeri / Wilayah Persekutuan","Choose state / Federal Territory",english))}
                                 Divider()
                                 Text("Data kalendar ${YearMonth.now().year}",fontWeight=FontWeight.Bold,color=Ink)
-                                Text(if (dataUpdated) "Data berjaya disegerakkan daripada repositori aplikasi." else "Aplikasi cuba menyegerakkan data setiap kali dibuka. Jika internet tiada, data terakhir tersimpan digunakan.",color=Muted,fontSize=12.sp)
-                                Text("Tarikh Hijri dan peristiwa Islam ialah anggaran; tarikh rasmi Malaysia tertakluk pengisytiharan pihak berkuasa.",color=Muted,fontSize=12.sp)
+                                Text(if (dataUpdated) ui("Data berjaya disegerakkan daripada repositori aplikasi.","Data synced successfully from the app repository.",english) else ui("Aplikasi cuba menyegerakkan data setiap kali dibuka. Jika internet tiada, data terakhir tersimpan digunakan.","The app checks for updates whenever it opens. If offline, the last saved data is used.",english),color=Muted,fontSize=12.sp)
+                                Text(ui("Tarikh Hijri dan peristiwa Islam ialah anggaran; tarikh rasmi Malaysia tertakluk pengisytiharan pihak berkuasa.","Hijri dates and Islamic events are estimates; official Malaysian dates depend on authority announcements.",english),color=Muted,fontSize=12.sp)
                                 Divider()
-                                Text("Privasi & offline",fontWeight=FontWeight.Bold,color=Ink)
-                                Text("Acara peribadi disimpan pada telefon. Paparan kalendar asas tidak memerlukan internet.",color=Muted,fontSize=12.sp)
+                                Text(ui("Bahasa aplikasi","App language",english),fontWeight=FontWeight.Bold,color=Ink)
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    Text(if (english) "English" else "Bahasa Melayu",color=Teal,modifier=Modifier.weight(1f))
+                                    TextButton(onClick={english=false;context.getSharedPreferences("calendar",0).edit().putBoolean("english",false).apply()}) { Text("BM") }
+                                    TextButton(onClick={english=true;context.getSharedPreferences("calendar",0).edit().putBoolean("english",true).apply()}) { Text("EN") }
+                                }
+                                Divider()
+                                Text(ui("Privasi & offline","Privacy & offline",english),fontWeight=FontWeight.Bold,color=Ink)
+                                Text(ui("Acara peribadi disimpan pada telefon. Paparan kalendar asas tidak memerlukan internet.","Personal events are stored on this phone. Basic calendar viewing works offline.",english),color=Muted,fontSize=12.sp)
                                 Text("Versi 1.0.0 • Kalendar Malaysia",color=Teal,fontSize=12.sp)
                             }
                         }
@@ -252,19 +261,19 @@ private fun KalendarMalaysiaApp(context: Context) {
             }
         }
     }
-    if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text("Acara baharu")},text={
+    if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(ui("Acara baharu","New event",english))},text={
         Column {
             Text("Tarikh: $dateKey",color=Muted)
-            OutlinedTextField(value=title,onValueChange={title=it},label={Text("Nama acara")},singleLine=true)
-            OutlinedTextField(value=note,onValueChange={note=it},label={Text("Catatan (pilihan)")})
+            OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
+            OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
         }
     },confirmButton={TextButton(onClick={
         if(title.isNotBlank()) { events=events+CalendarEvent(System.currentTimeMillis(),dateKey,title.trim(),note.trim());saveEvents(context,events) }
         showAdd=false
-    }){Text("Simpan")}},dismissButton={TextButton(onClick={showAdd=false}){Text("Batal")}})
-    if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text("Pilih negeri")},text={
+    }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false}){Text(ui("Batal","Cancel",english))}})
+    if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
         LazyColumn(Modifier.heightIn(max=360.dp)){items(states){s->Text(s,Modifier.fillMaxWidth().clickable{state=s;context.getSharedPreferences("calendar",0).edit().putString("state",s).apply();showStates=false}.padding(10.dp),color=Ink)}}},
-        confirmButton={TextButton(onClick={showStates=false}){Text("Tutup")}})
+        confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
 }
 
 private fun selectedHolidaysForMonth(holidays: List<JSONObject>, state: String): List<JSONObject> = holidays.filter { h ->
@@ -295,8 +304,8 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
             }}
         }
         Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti umum",color=Color(0xFFB7791F),fontSize=9.sp); Text("● Acara sendiri",color=Teal,fontSize=9.sp) }
-            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text("● Cuti sekolah A",color=Color(0xFF9A5A00),fontSize=9.sp); Text("● Cuti sekolah B",color=Color(0xFF245A9B),fontSize=9.sp) }
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text(ui("● Cuti umum","● Public holiday",english),color=Color(0xFFB7791F),fontSize=9.sp); Text(ui("● Acara sendiri","● Personal event",english),color=Teal,fontSize=9.sp) }
+            Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) { Text(ui("● Cuti sekolah A","● School holiday A",english),color=Color(0xFF9A5A00),fontSize=9.sp); Text(ui("● Cuti sekolah B","● School holiday B",english),color=Color(0xFF245A9B),fontSize=9.sp) }
         }
     }
 }
