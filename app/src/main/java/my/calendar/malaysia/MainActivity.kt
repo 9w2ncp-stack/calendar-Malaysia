@@ -595,7 +595,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
                     val breakGroup=schoolBreaks.firstOrNull { (_, period) -> date.toString() >= period.optString(0) && date.toString() <= period.optString(1) }?.first
                     Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center,modifier=Modifier.size(42.dp).background(if(date==selected)selectedColor else if(breakGroup=="A")GroupAColor else if(breakGroup=="B")GroupBColor else if(date==LocalDate.now())Color(0xFFDDF4F1) else Color.Transparent,CircleShape).clickable{onSelect(date)}) {
                         Text(date.dayOfMonth.toString(),color=if(date==selected)Color.White else dayTextColor,fontSize=16.sp,fontWeight=if(date==selected||date==LocalDate.now())FontWeight.Bold else FontWeight.Medium)
-                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else if(themeId=="malam") Color(0xFFB8C7D8) else Muted,fontSize=9.sp,lineHeight=10.sp)
+                        Text(hijriDayLabel(date),color=if(date==selected)Color.White else if(dayTextColor == Color(0xFFF4F7FB)) Color(0xFFB8C7D8) else Muted,fontSize=9.sp,lineHeight=10.sp)
                         val holidayName = holidays.firstOrNull{it.optString("date")==date.toString()}?.optString("name")
                         if (holidayName != null) Text(celebrationIcon(holidayName),fontSize=8.sp,lineHeight=9.sp)
                         else if (hasEvent) Text("📌",fontSize=8.sp,lineHeight=9.sp)
