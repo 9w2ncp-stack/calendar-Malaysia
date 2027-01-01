@@ -807,7 +807,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             Text("Negeri dipilih: $state",color=Teal,fontWeight=FontWeight.SemiBold)
                             Text(ui("Paparan cuti umum dan cuti sekolah Kumpulan A/B mengikut negeri pilihan.","Public and school holidays for Group A/B follow the selected state.",english),color=Muted,fontSize=12.sp)
                             OutlinedButton(onClick={showStates=true},modifier=Modifier.fillMaxWidth()){Text(ui("Pilih negeri / Wilayah Persekutuan","Choose state / Federal Territory",english))}
-                            Text(ui("Data cuti: ","Holiday data: ")+if(dataUpdated) ui("Dikemas kini","Updated",english) else ui("Cache / belum disegerakkan","Cached / not synced",english),color=Muted,fontSize=11.sp)
+                            Text(ui("Data cuti: ","Holiday data: ",english)+if(dataUpdated) ui("Dikemas kini","Updated",english) else ui("Cache / belum disegerakkan","Cached / not synced",english),color=Muted,fontSize=11.sp)
                         }
                         section("Penyegerakan Kalendar","Penyegerakan Kalendar","Google Calendar, kalendar telefon dan MYMEDIVIA.") {
                             Text(calendarSyncStatus,color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
