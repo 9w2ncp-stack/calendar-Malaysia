@@ -420,7 +420,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         events.sortedBy{it.date}.forEach { EventCard(it,onDelete={events=events.filterNot{v->v.id==it.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(it.date);month=YearMonth.from(selected);tab=0}) }
                     }
                     3 -> {
-                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=MalaysiaSurface),modifier=Modifier.fillMaxWidth()) {
+                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
                                 Row(verticalAlignment=Alignment.CenterVertically) {
                                     Text(ui("Waktu solat Malaysia","Malaysia prayer times",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp,modifier=Modifier.weight(1f))
@@ -443,7 +443,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Spacer(Modifier.width(8.dp)); Text(ui("Kesan zon solat melalui GPS","Detect prayer zone with GPS",english))
                                 }
                                 Text(gpsStatus,color=Muted,fontSize=11.sp)
-                                OutlinedTextField(value=prayerZone,onValueChange={ prayerZone=it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(5); context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",prayerZone).apply() },label={Text(ui("Kod zon (contoh SGR01)","Zone code (e.g. SGR01)",english))},singleLine=true)
+                                var showZoneChoices by remember { mutableStateOf(false) }
+                                val zoneChoices = listOf("JHR01" to "Johor Bahru / Kulai", "KDH01" to "Kota Setar / Kubang Pasu", "KTN01" to "Kota Bharu", "MLK01" to "Melaka", "NGS01" to "Seremban", "PHG01" to "Kuantan", "PRK01" to "Ipoh / Perak", "PLS01" to "Perlis", "PNG01" to "Pulau Pinang", "SGR01" to "Selangor", "TRG01" to "Kuala Terengganu", "WLY01" to "Kuala Lumpur / Putrajaya", "SBH01" to "Sabah", "SWK01" to "Sarawak")
+                                OutlinedButton(onClick={showZoneChoices=true},modifier=Modifier.fillMaxWidth()) { Text(ui("Pilih kawasan / zon secara manual • $prayerZone","Choose area / zone manually • $prayerZone",english),color=activeTheme.accent) }
+                                if (showZoneChoices) AlertDialog(onDismissRequest={showZoneChoices=false},title={Text(ui("Pilih kawasan solat","Choose prayer area",english))},text={LazyColumn(Modifier.heightIn(max=360.dp)){items(zoneChoices){ (code,area) -> Text("$area  ($code)",Modifier.fillMaxWidth().clickable{prayerZone=code;context.getSharedPreferences("calendar_prayer",0).edit().putString("zone",code).apply();showZoneChoices=false;refreshScope.launch{prayerRows=PrayerTimesRepository.refresh(context,code,YearMonth.now())}}.padding(12.dp),color=Ink)}}},confirmButton={TextButton(onClick={showZoneChoices=false}){Text(ui("Tutup","Close",english))}})
                                 Spacer(Modifier.height(8.dp))
                                 val todayPrayer = PrayerTimesRepository.today(prayerRows, LocalDate.now())
                                 if (todayPrayer == null) Text(ui("Waktu solat belum diterima. Semak internet dan kod zon. Data cache digunakan jika tersedia.","Prayer times are unavailable. Check internet and zone code. Cached data is used when available.",english),color=Muted)
@@ -466,9 +469,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 val payments = salaryData?.optJSONArray("payments") ?: JSONArray()
                                 (0 until payments.length()).forEach { i ->
                                     val item=payments.optJSONObject(i) ?: JSONObject()
-                                    Row(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-                                        Text(item.optString("month"),color=Ink)
-                                        Text(LocalDate.parse(item.optString("date")).format(DateTimeFormatter.ofPattern("dd MMM yyyy",locale)),color=Teal,fontWeight=FontWeight.Bold)
+                                    Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                                        Text(item.optString("month"),color=Ink,fontSize=15.sp,fontWeight=FontWeight.Medium)
+                                        Text(LocalDate.parse(item.optString("date")).format(DateTimeFormatter.ofPattern("dd MMM yyyy",locale)),color=activeTheme.accent,fontSize=15.sp,fontWeight=FontWeight.Bold)
                                     }
                                 }
                                 Divider()
