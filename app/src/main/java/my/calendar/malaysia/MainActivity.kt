@@ -261,6 +261,18 @@ private fun KalendarMalaysiaApp(context: Context) {
     var tab by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf((context.getSharedPreferences("calendar",0).getString("state","Semua Negeri") ?: "Semua Negeri").let { if (it == "Persekutuan") "Semua Negeri" else it }) }
     var events by remember { mutableStateOf(loadEvents(context)) }
+    var calendarSyncStatus by remember { mutableStateOf("Belum disegerakkan") }
+    var deviceCalendars by remember { mutableStateOf(emptyList<DeviceCalendar>()) }
+    var selectedDeviceCalendarId by remember { mutableLongStateOf(context.getSharedPreferences("calendar",0).getLong("device_calendar_id",-1L)) }
+    val calendarPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if (grants[Manifest.permission.READ_CALENDAR] == true && grants[Manifest.permission.WRITE_CALENDAR] == true) {
+            deviceCalendars = DeviceCalendarSync.calendars(context)
+            if (deviceCalendars.isNotEmpty()) {
+                if (deviceCalendars.none { it.id == selectedDeviceCalendarId }) selectedDeviceCalendarId = deviceCalendars.first().id
+                calendarSyncStatus = "Kebenaran diberi. Pilih kalendar dan tekan Sync sekarang."
+            } else calendarSyncStatus = "Tiada kalendar telefon yang boleh ditulis."
+        } else calendarSyncStatus = "Kebenaran kalendar diperlukan untuk sync dua hala."
+    }
     var showAdd by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -644,6 +656,35 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     5 -> {
+                        Card(shape=RoundedCornerShape(18.dp),modifier=Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Text("🔄  SYNC KALENDAR TELEFON / GOOGLE",color=activeTheme.blue,fontWeight=FontWeight.ExtraBold,fontSize=15.sp)
+                                Text("Penyelarasan acara Kalendar Malaysia dengan kalendar Android yang turut digunakan MYMEDIVIA. Pilih kalendar Google atau kalendar telefon yang boleh ditulis.",color=Muted,fontSize=12.sp)
+                                Text(calendarSyncStatus,color=activeTheme.accent,fontWeight=FontWeight.SemiBold,fontSize=12.sp)
+                                if (deviceCalendars.isEmpty() && DeviceCalendarSync.hasPermissions(context)) deviceCalendars = DeviceCalendarSync.calendars(context)
+                                if (!DeviceCalendarSync.hasPermissions(context)) {
+                                    Button(onClick={calendarPermission.launch(arrayOf(Manifest.permission.READ_CALENDAR,Manifest.permission.WRITE_CALENDAR))},modifier=Modifier.fillMaxWidth()) { Text("Benarkan akses kalendar") }
+                                } else {
+                                    deviceCalendars.forEach { cal ->
+                                        Row(Modifier.fillMaxWidth().clickable { selectedDeviceCalendarId=cal.id; context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply() }.padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically) {
+                                            RadioButton(selected=selectedDeviceCalendarId==cal.id,onClick={selectedDeviceCalendarId=cal.id;context.getSharedPreferences("calendar",0).edit().putLong("device_calendar_id",cal.id).apply()})
+                                            Column(Modifier.weight(1f)) { Text(cal.name,color=Ink,fontWeight=FontWeight.SemiBold); Text(cal.account,color=Muted,fontSize=10.sp) }
+                                        }
+                                    }
+                                    Button(onClick={
+                                        val id=selectedDeviceCalendarId
+                                        if(id<0) calendarSyncStatus="Pilih kalendar dahulu."
+                                        else refreshScope.launch {
+                                            calendarSyncStatus="Sedang menyegerakkan…"
+                                            runCatching { withContext(Dispatchers.IO) { DeviceCalendarSync.sync(context,id,events) } }
+                                                .onSuccess { (merged,status) -> events=merged; saveEvents(context,merged); merged.forEach { ReminderScheduler.schedule(context,it.id,it.date,it.time,it.title,it.note) }; calendarSyncStatus=status }
+                                                .onFailure { calendarSyncStatus="Sync gagal: ${it.message ?: "ralat tidak diketahui"}" }
+                                        }
+                                    },modifier=Modifier.fillMaxWidth()) { Text("SYNC SEKARANG") }
+                                }
+                                Text("Nota: acara yang diimport akan dipaparkan dalam Kalendar Malaysia. Acara baharu dan perubahan acara tempatan dihantar ke kalendar pilihan.",color=Muted,fontSize=10.sp)
+                            }
+                        }
                         Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
                                 Text(ui("PUSAT JADUAL MALAYSIA","MALAYSIA SCHEDULES HUB",english),color=Color(0xFFFFD76A),fontWeight=FontWeight.ExtraBold,fontSize=12.sp,letterSpacing=1.sp)
