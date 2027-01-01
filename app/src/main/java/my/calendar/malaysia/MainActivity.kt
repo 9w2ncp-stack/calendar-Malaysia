@@ -1072,7 +1072,7 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit) {
                 Text(eventCategoryLabel(event.category)+" • "+event.date+" • "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                 if(event.category=="birthday" && event.birthDate.isNotBlank()) {
                     val born=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
-                    if(born!=null) Text("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",locale))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,locale)} • ${hijriLabel(born)}",color=Muted,fontSize=10.sp)
+                    if(born!=null) Text("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale("ms","MY"))} • ${hijriLabel(born)}",color=Muted,fontSize=10.sp)
                 }
                 if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp)
             }
