@@ -637,6 +637,30 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Button(onClick={reminderPermission.launch(Manifest.permission.POST_NOTIFICATIONS)},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Notifications,null); Spacer(Modifier.width(6.dp)); Text(ui("Benarkan notifikasi","Allow notifications",english)) }
                                     Text(ui("Kebenaran notifikasi diperlukan supaya peringatan boleh dipaparkan.","Notification permission is required to show reminders.",english),color=Muted,fontSize=11.sp)
                                 } else Text(ui("Notifikasi peringatan dijadualkan pada telefon. Penjimatan bateri mungkin mempengaruhi ketepatan masa.","Reminder notifications are scheduled on this phone. Battery optimisation may affect delivery timing.",english),color=Muted,fontSize=11.sp)
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+                                    if (!alarmManager.canScheduleExactAlarms()) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                                    data = android.net.Uri.parse("package:" + context.packageName)
+                                                }
+                                                runCatching { context.startActivity(intent) }
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Icon(Icons.Default.Alarm,null)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(ui("Benarkan alarm tepat","Allow exact alarms",english))
+                                        }
+                                        Text(
+                                            ui("Tanpa kebenaran ini, Android mungkin menghantar peringatan lewat. Peringatan biasa masih tersedia.","Without this access, Android may deliver reminders late. Standard reminders remain available.",english),
+                                            color=Muted,fontSize=11.sp
+                                        )
+                                    } else {
+                                        Text(ui("Alarm tepat dibenarkan oleh Android.","Exact alarms are allowed by Android.",english),color=Teal,fontSize=11.sp)
+                                    }
+                                }
                             }
                         }
                         Button(onClick={title="";note="";eventTime="09:00";eventCategory="other";birthDate="";eventDate=selected.toString();showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah peringatan","Add reminder",english)) }
@@ -897,7 +921,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                         section("Maklumat Aplikasi","Maklumat Aplikasi","Versi dan maklumat pembangun.") {
                             Text("KALENDAR MALAYSIA",color=activeTheme.blue,fontWeight=FontWeight.ExtraBold,fontSize=16.sp)
-                            Text(ui("Versi 1.0.0 • Pembangun: @NCP","Version 1.0.0 • Developer: @NCP",english),color=Ink,fontSize=12.sp)
+                            Text(ui("Versi 1.1.0 • Pembangun: @NCP","Version 1.1.0 • Developer: @NCP",english),color=Ink,fontSize=12.sp)
                         }
                         section("Backup & Restore","Backup & Restore","Eksport dan pulihkan data aplikasi tanpa Google Drive.") {
                             Text(ui("Eksport acara peribadi dan tetapan ke satu fail JSON untuk dipindahkan ke telefon baharu.","Export personal events and settings to one JSON file for transfer to a new phone.",english),color=Muted,fontSize=12.sp)
@@ -917,7 +941,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Divider()
                                 Text(ui("Dibangunkan oleh","Developed by",english),color=Muted,fontSize=12.sp)
                                 Text("@NCP",color=activeTheme.accent,fontWeight=FontWeight.ExtraBold,fontSize=24.sp)
-                                Text(ui("Versi 1.0.0","Version 1.0.0",english),color=Ink,fontWeight=FontWeight.SemiBold)
+                                Text(ui("Versi 1.1.0","Version 1.1.0",english),color=Ink,fontWeight=FontWeight.SemiBold)
                                 Text(ui("Terima kasih kerana menggunakan Kalender Malaysia.","Thank you for using Kalender Malaysia.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
                             }
                         }
