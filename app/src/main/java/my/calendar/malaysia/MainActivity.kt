@@ -309,6 +309,7 @@ private fun KalendarMalaysiaApp(context: Context) {
         } else calendarSyncStatus = "Kebenaran kalendar diperlukan untuk sync dua hala."
     }
     var showAdd by remember { mutableStateOf(false) }
+    var editingEventId by remember { mutableStateOf<Long?>(null) }
      var eventSection by remember { mutableIntStateOf(0) }
     var title by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -657,7 +658,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             val personalEvents=events.sortedBy { it.date }
                             if(personalEvents.isEmpty()) Text(ui("Belum ada acara peribadi. Tekan Tambah acara untuk bermula.","No personal events yet. Tap Add event to begin.",english),color=Muted,modifier=Modifier.padding(12.dp))
                             personalEvents.forEach { e ->
-                                EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
+                                EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
                             }
                         } else if(eventSection==1) {
                             Text(ui("Cuti umum dan cuti sekolah sepanjang tahun yang dipilih.","Public holidays and school breaks throughout the selected year.",english),color=Muted,fontSize=12.sp)
@@ -1140,7 +1141,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             }
         }
     }
-    if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(ui("Acara baharu","New event",english))},text={
+    if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(if(editingEventId!=null) ui("Edit acara","Edit event",english) else ui("Acara baharu","New event",english))},text={
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             var categoryMenu by remember { mutableStateOf(false) }
             Text(ui("Kategori acara","Event category",english),color=Muted,fontSize=12.sp)
@@ -1178,11 +1179,15 @@ private fun KalendarMalaysiaApp(context: Context) {
     },confirmButton={TextButton(onClick={
         val validBirth=!isAnnualEventCategory(eventCategory) || runCatching{LocalDate.parse(birthDate)}.isSuccess
         if(title.isNotBlank() && validBirth && runCatching{LocalDate.parse(eventDate)}.isSuccess && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) {
-            val item=CalendarEvent(System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "")
-            events=events+item;saveEvents(context,events);ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
+            val existing=editingEventId?.let { id -> events.firstOrNull { it.id==id } }
+            val item=CalendarEvent(existing?.id ?: System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "")
+            if(existing!=null) ReminderScheduler.cancel(context,existing.id)
+            events=if(existing==null) events+item else events.map { if(it.id==existing.id) item else it }
+            saveEvents(context,events)
+            ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
         }
-        showAdd=false
-    }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false}){Text(ui("Batal","Cancel",english))}})
+        showAdd=false;editingEventId=null
+    }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false;editingEventId=null}){Text(ui("Batal","Cancel",english))}})
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
         LazyColumn(Modifier.heightIn(max=360.dp)){items(states){s->Text(s,Modifier.fillMaxWidth().clickable{state=s;context.getSharedPreferences("calendar",0).edit().putString("state",s).apply();showStates=false}.padding(10.dp),color=Ink)}}},
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
@@ -1333,7 +1338,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
     }
 }
 @Composable
-private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,english:Boolean=false) {
+private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEdit:()->Unit,english:Boolean=false) {
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1350,7 +1355,10 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,engl
                 }
                 if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp)
             }
-            IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
+            Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                IconButton(onClick=onEdit){Icon(Icons.Default.Edit,null,tint=Teal)}
+                IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
+            }
         }
     }
 }
