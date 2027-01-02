@@ -621,10 +621,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                         Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";eventCategory="other";birthDate="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
                     }
                     1 -> {
-                        Row(Modifier.fillMaxWidth().padding(bottom=10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected=eventSection==0,onClick={eventSection=0},label={Text(ui("Acara Saya","My Events",english))},leadingIcon={Icon(Icons.Default.Event,null)})
-                            FilterChip(selected=eventSection==1,onClick={eventSection=1},label={Text(ui("Acara Kalendar","Calendar Events",english))},leadingIcon={Icon(Icons.Default.CalendarMonth,null)})
-                            FilterChip(selected=eventSection==2,onClick={eventSection=2},label={Text("ALL events")},leadingIcon={Icon(Icons.Default.ViewList,null)})
+                        Row(Modifier.fillMaxWidth().padding(bottom=10.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
+                            FilterChip(modifier=Modifier.weight(1f),selected=eventSection==0,onClick={eventSection=0},label={Text(ui("Acara Saya","My Events",english),fontSize=11.sp,maxLines=1,softWrap=false)},leadingIcon={Icon(Icons.Default.Event,null,Modifier.size(16.dp))})
+                            FilterChip(modifier=Modifier.weight(1.2f),selected=eventSection==1,onClick={eventSection=1},label={Text(ui("Acara Kalendar","Calendar Events",english),fontSize=11.sp,maxLines=1,softWrap=false)},leadingIcon={Icon(Icons.Default.CalendarMonth,null,Modifier.size(16.dp))})
+                            FilterChip(modifier=Modifier.weight(0.9f),selected=eventSection==2,onClick={eventSection=2},label={Text("ALL Events",fontSize=11.sp,maxLines=1,softWrap=false)},leadingIcon={Icon(Icons.Default.ViewList,null,Modifier.size(16.dp))})
                         }
                         if(eventSection==0) {
                             Text(ui("Acara yang anda tambah sendiri","Events you have added",english),color=Muted,fontSize=12.sp)
