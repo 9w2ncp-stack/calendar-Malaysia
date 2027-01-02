@@ -80,6 +80,7 @@ private val malaysiaThemes = listOf(
     MalaysiaThemeOption("batik", "Batik Nusantara", Color(0xFFB45309), Color(0xFF164E63), Color(0xFFFFF7ED), Color(0xFFF5EDE2), Color(0xFF0F766E)),
     MalaysiaThemeOption("merdeka", "Merdeka Gemilang", Color(0xFFDC2626), Color(0xFF123B78), Color(0xFFFFF8F1), Color(0xFFF1F5FC), Color(0xFFFBBF24)),
     MalaysiaThemeOption("zamrud", "Zamrud Diraja", Color(0xFF047857), Color(0xFF064E3B), Color(0xFFF2FBF5), Color(0xFFE7F3EC), Color(0xFFD6B45A))
+    ,MalaysiaThemeOption("harimau", "Harimau Malaya", Color(0xFFD97706), Color(0xFF172B3A), Color(0xFFFFF8ED), Color(0xFFF3E9D9), Color(0xFFFFC928))
 )
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun prayerAreaName(zone: String): String = when (zone.uppercase()) {
@@ -1194,7 +1195,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                             Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                                                 Box(Modifier.fillMaxWidth().height(27.dp).background(option.blue,RoundedCornerShape(8.dp))) {
                                                     Row(Modifier.align(Alignment.CenterStart).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically) {
-                                                        Text("🇲🇾",fontSize=13.sp)
+                                                        Text(if(option.id=="harimau") "🐅 🇲🇾" else "🇲🇾",fontSize=13.sp)
                                                         Spacer(Modifier.width(5.dp))
                                                         Box(Modifier.size(8.dp).background(option.gold,CircleShape))
                                                         Spacer(Modifier.width(4.dp))
