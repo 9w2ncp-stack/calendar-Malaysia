@@ -14,6 +14,12 @@ android {
         targetSdk = 35
         versionCode = 5
         versionName = "2.0.0"
+        buildConfigField("String", "CI_BUILD_NUMBER", "\"${System.getenv("GITHUB_RUN_NUMBER") ?: "local"}\"")
+        buildConfigField("String", "BUILD_DATE", "\"${java.time.LocalDate.now()}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {
