@@ -997,7 +997,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             Box {
                 OutlinedButton(onClick={categoryMenu=true},modifier=Modifier.fillMaxWidth()) { Text(eventCategoryLabel(eventCategory,english),modifier=Modifier.weight(1f)); Text("▾") }
                 DropdownMenu(expanded=categoryMenu,onDismissRequest={categoryMenu=false}) {
-                    listOf("birthday","wedding","meeting","other").forEach { key ->
+                    listOf("birthday","wedding","anniversary","engagement","graduation","work","house","business","meeting","appointment","travel","other").forEach { key ->
                         DropdownMenuItem(text={Text(eventCategoryLabel(key,english))},onClick={eventCategory=key;categoryMenu=false})
                     }
                 }
@@ -1033,10 +1033,19 @@ private fun KalendarMalaysiaApp(context: Context) {
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
 }
 
+private fun isAnnualEventCategory(category:String):Boolean = category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")
 private fun eventCategoryLabel(category:String,english:Boolean=false):String = when(category) {
-    "birthday" -> if(english) "🎂 Birthday" else "🎂 Hari Jadi"
-    "wedding" -> if(english) "💍 Wedding" else "💍 Perkahwinan"
+    "birthday" -> if(english) "🎂 Birthday" else "🎂 Hari Lahir"
+    "wedding" -> if(english) "💍 Wedding anniversary" else "💍 Ulang Tahun Perkahwinan"
+    "anniversary" -> if(english) "🎉 Anniversary" else "🎉 Ulang Tahun Istimewa"
+    "engagement" -> if(english) "💞 Engagement anniversary" else "💞 Ulang Tahun Pertunangan"
+    "graduation" -> if(english) "🎓 Graduation anniversary" else "🎓 Ulang Tahun Konvokesyen"
+    "work" -> if(english) "💼 Work anniversary" else "💼 Ulang Tahun Perkhidmatan"
+    "house" -> if(english) "🏡 Home anniversary" else "🏡 Ulang Tahun Masuk Rumah"
+    "business" -> if(english) "🏢 Business anniversary" else "🏢 Ulang Tahun Perniagaan"
     "meeting" -> if(english) "🤝 Meeting" else "🤝 Mesyuarat"
+    "appointment" -> if(english) "🩺 Appointment" else "🩺 Temujanji"
+    "travel" -> if(english) "✈️ Travel" else "✈️ Perjalanan"
     else -> if(english) "📌 Other" else "📌 Lain-lain"
 }
 private fun prayerAreaDisplay(zone:String,english:Boolean):String {
