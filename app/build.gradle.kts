@@ -22,9 +22,12 @@ android {
             if (!keystorePath.isNullOrBlank()) {
                 storeFile = file(keystorePath)
             }
-            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            storePassword = releaseStorePassword
             keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            // keytool used the keystore password for this key (no separate key password was supplied).
+            // Use the same value explicitly to avoid a mismatched GitHub secret.
+            keyPassword = releaseStorePassword
         }
     }
 
