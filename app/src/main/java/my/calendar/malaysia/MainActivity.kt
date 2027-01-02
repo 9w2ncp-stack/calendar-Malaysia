@@ -1186,9 +1186,13 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,engl
             Column(Modifier.weight(1f)) {
                 Text(event.title,color=Ink,fontWeight=FontWeight.SemiBold)
                 Text(eventCategoryLabel(event.category,english)+" • "+event.date+" • "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
-                if(event.category=="birthday" && event.birthDate.isNotBlank()) {
-                    val born=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
-                    if(born!=null) Text(ui("Lahir: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • Umur: ${java.time.Period.between(born,LocalDate.now()).years} tahun • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale("ms","MY"))} • ${hijriLabel(born)}","Born: ${born.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • Age: ${java.time.Period.between(born,LocalDate.now()).years} years • ${born.dayOfWeek.getDisplayName(TextStyle.FULL,Locale.ENGLISH)} • ${hijriLabel(born,true)}",english),color=Muted,fontSize=10.sp)
+                if(isAnnualEventCategory(event.category) && event.birthDate.isNotBlank()) {
+                    val origin=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
+                    if(origin!=null) {
+                        val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
+                        val detail=if(event.category=="birthday") ui("Umur: $years tahun","Age: $years years",english) else ui("Ulang tahun ke-${years+1}","Anniversary #${years+1}",english)
+                        Text(ui("Tarikh asal: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • $detail","Original date: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • $detail",english),color=Muted,fontSize=10.sp)
+                    }
                 }
                 if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp)
             }
