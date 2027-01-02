@@ -1562,17 +1562,17 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
     var previewImage by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     Card(
-        modifier=Modifier.fillMaxWidth().padding(vertical=6.dp).clickable{onOpen()},
-        shape=RoundedCornerShape(20.dp),
+        modifier=Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},
+        shape=RoundedCornerShape(16.dp),
         colors=CardDefaults.cardColors(containerColor=MalaysiaSurface),
-        elevation=CardDefaults.cardElevation(defaultElevation=2.dp)
+        elevation=CardDefaults.cardElevation(defaultElevation=1.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(start=16.dp,end=10.dp,top=14.dp,bottom=14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=10.dp)) {
             Row(verticalAlignment=Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(event.title,color=Ink,fontWeight=FontWeight.Bold,fontSize=17.sp,lineHeight=22.sp)
-                    Spacer(Modifier.height(5.dp))
-                    Text(eventCategoryLabel(event.category,english)+"  •  "+event.date+"  •  "+event.time,color=Teal,fontSize=11.sp,fontWeight=FontWeight.SemiBold,lineHeight=16.sp)
+                    Text(event.title,color=Ink,fontWeight=FontWeight.Bold,fontSize=15.sp,lineHeight=19.sp)
+                    Spacer(Modifier.height(3.dp))
+                    Text(eventCategoryLabel(event.category,english)+"  •  "+event.date+"  •  "+event.time,color=Teal,fontSize=10.sp,fontWeight=FontWeight.SemiBold,lineHeight=14.sp)
                 }
                 IconButton(onClick={
                     val shareText=buildString {
@@ -1584,7 +1584,7 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
                     }
                     val send=Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT,shareText) }
                     context.startActivity(Intent.createChooser(send,"Kongsi acara"))
-                },modifier=Modifier.size(40.dp)){Icon(Icons.Default.Share,contentDescription=ui("Kongsi acara","Share event",english),tint=Teal)}
+                },modifier=Modifier.size(34.dp)){Icon(Icons.Default.Share,contentDescription=ui("Kongsi acara","Share event",english),tint=Teal)}
             }
             if(isAnnualEventCategory(event.category) && event.birthDate.isNotBlank()) {
                 val origin=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
@@ -1592,29 +1592,29 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
                     val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
                     val anniversaryNo=annualOccurrenceNumber(origin,nextAnnualOccurrence(origin,LocalDate.now()))
                     val detail=if(event.category=="birthday") ui("Umur: $years tahun","Age: $years years",english) else ui("Ulang tahun ke-$anniversaryNo","Anniversary #$anniversaryNo",english)
-                    Text(ui("Tarikh asal: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • $detail","Original date: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • $detail",english),color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=5.dp))
+                    Text(ui("Tarikh asal: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • $detail","Original date: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • $detail",english),color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp))
                 }
             }
-            if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=12.sp,lineHeight=17.sp,modifier=Modifier.padding(top=7.dp))
+            if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp,lineHeight=15.sp,modifier=Modifier.padding(top=5.dp))
             val imageAttachments = event.attachments.filter { attachment ->
                 runCatching { context.contentResolver.getType(Uri.parse(attachment))?.startsWith("image/") == true }.getOrDefault(false)
             }
             if(imageAttachments.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(top=10.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top=7.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     imageAttachments.take(4).forEach { attachment ->
                         AndroidView(
                             factory={ viewContext -> ImageView(viewContext).apply { scaleType=ImageView.ScaleType.CENTER_CROP; clipToOutline=true } },
                             update={ imageView -> runCatching { imageView.setImageURI(Uri.parse(attachment)) }.onFailure { imageView.setImageDrawable(null) } },
-                            modifier=Modifier.size(76.dp).background(Color(0xFFE7EDF2),RoundedCornerShape(12.dp)).clickable { previewImage=attachment }
+                            modifier=Modifier.size(60.dp).background(Color(0xFFE7EDF2),RoundedCornerShape(12.dp)).clickable { previewImage=attachment }
                         )
                     }
-                    if(imageAttachments.size>4) Text("+${imageAttachments.size-4}",color=Muted,fontSize=12.sp,modifier=Modifier.align(Alignment.CenterVertically))
+                    if(imageAttachments.size>4) Text("+${imageAttachments.size-4}",color=Muted,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterVertically))
                 }
             }
-            if(event.attachments.isNotEmpty()) Text("📎 "+ui("${event.attachments.size} lampiran","${event.attachments.size} attachment(s)",english),color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=6.dp))
-            Row(Modifier.fillMaxWidth().padding(top=6.dp),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically) {
-                TextButton(onClick=onEdit){Icon(Icons.Default.Edit,null,tint=Teal,modifier=Modifier.size(18.dp));Spacer(Modifier.width(4.dp));Text(ui("Edit","Edit",english),fontSize=12.sp)}
-                TextButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted,modifier=Modifier.size(18.dp));Spacer(Modifier.width(4.dp));Text(ui("Padam","Delete",english),fontSize=12.sp,color=Muted)}
+            if(event.attachments.isNotEmpty()) Text("📎 "+ui("${event.attachments.size} lampiran","${event.attachments.size} attachment(s)",english),color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp))
+            Row(Modifier.fillMaxWidth().padding(top=2.dp),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically) {
+                IconButton(onClick=onEdit,modifier=Modifier.size(34.dp)) { Icon(Icons.Default.Edit,contentDescription=ui("Edit acara","Edit event",english),tint=Teal,modifier=Modifier.size(17.dp)) }
+                IconButton(onClick=onDelete,modifier=Modifier.size(34.dp)) { Icon(Icons.Default.Delete,contentDescription=ui("Padam acara","Delete event",english),tint=Muted,modifier=Modifier.size(17.dp)) }
             }
         }
     }
