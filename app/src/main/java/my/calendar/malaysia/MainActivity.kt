@@ -184,7 +184,8 @@ private fun loadEvents(context: Context): List<CalendarEvent> {
                     !time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) || time.substring(0,2).toInt() >= 24) return@runCatching null
                 CalendarEvent(id,date,title,o.optString("note"),time,o.optString("category","other"),o.optString("birthDate",""))
             }.getOrNull()
-        }.distinctBy { it.id }
+        }.filterNot { it.title.contains(Regex("""\$\{[^}]+\}""")) }
+            .distinctBy { it.id }
     }.getOrDefault(emptyList())
 }
 private fun saveEvents(context: Context, events: List<CalendarEvent>) {
@@ -401,7 +402,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 val item=parsedEvents.getJSONObject(index)
                 CalendarEvent(item.getLong("id"),item.getString("date"),item.getString("title"),item.optString("note"),item.optString("time","09:00"),item.optString("category","other"),item.optString("birthDate",""))
             }
-            require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
+            require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && !it.title.contains(Regex("""\$\{[^}]+\}""")) && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
             require(eventList.map { it.id }.distinct().size==eventList.size) { "Backup mengandungi ID acara pendua." }
 
             val previousEvents = loadEvents(context)
