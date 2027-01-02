@@ -462,7 +462,12 @@ private fun KalendarMalaysiaApp(context: Context) {
     var dataUpdated by remember { mutableStateOf(false) }
     LaunchedEffect(month.year) {
         data = loadHolidayData(context, month.year)
+        dataUpdated = context.getSharedPreferences("calendar",0).getLong("calendar_updated_${month.year}",0L) > 0L
         refreshHolidayData(context, month.year)?.let { data = it; dataUpdated = true }
+        salaryData = loadSalaryData(context, month.year)
+        refreshSalaryData(context, month.year)?.let { salaryData = it }
+        officialSchedules = OfficialSchedulesRepository.cached(context, month.year)
+        officialSchedules = OfficialSchedulesRepository.refresh(context, month.year)
     }
     var refreshRunning by remember { mutableStateOf(false) }
     var refreshStatus by remember { mutableStateOf("Kemas kini automatik semasa aplikasi dibuka.") }
@@ -490,7 +495,7 @@ private fun KalendarMalaysiaApp(context: Context) {
         refreshHolidayData(context, YearMonth.now().year)?.let { data = it; dataUpdated = true }
         refreshSalaryData(context, YearMonth.now().year)?.let { salaryData = it }
         prayerRows = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
-        officialSchedules = OfficialSchedulesRepository.refresh(context)
+        officialSchedules = OfficialSchedulesRepository.refresh(context, YearMonth.now().year)
     }
     val dateKey = selected.toString()
     val holidayNames = remember(data) {
