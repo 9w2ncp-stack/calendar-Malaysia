@@ -152,6 +152,14 @@ class MainActivity : ComponentActivity() {
             setContent { KalendarMalaysiaApp(this) }
         }
     }
+
+    override fun onStop() {
+        // Save a final local JSON snapshot whenever the app leaves the foreground.
+        // Android may skip lifecycle callbacks during force-stop or process termination;
+        // state-change backups remain the fallback for those cases.
+        runCatching { writeAutomaticBackup(applicationContext) }
+        super.onStop()
+    }
 }
 
 @Composable
