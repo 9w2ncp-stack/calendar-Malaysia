@@ -113,6 +113,29 @@ class ReminderReceiver : BroadcastReceiver() {
         val ids = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
         ids.remove(id.toString())
         prefs.edit().putStringSet("scheduled_ids", ids).apply()
+
+        // Annual events retain their original date and roll the next reminder forward.
+        runCatching {
+            val store=context.getSharedPreferences("calendar",Context.MODE_PRIVATE)
+            val rows=JSONArray(store.getString("events","[]") ?: "[]")
+            for(index in 0 until rows.length()) {
+                val item=rows.getJSONObject(index)
+                if(item.optLong("id")!=id) continue
+                val category=item.optString("category","other")
+                val annual=category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")
+                val origin=runCatching { java.time.LocalDate.parse(item.optString("birthDate")) }.getOrNull()
+                if(annual && origin!=null) {
+                    fun annualDate(year:Int)=runCatching { origin.withYear(year) }.getOrElse { java.time.LocalDate.of(year,2,28) }
+                    val today=java.time.LocalDate.now()
+                    var next=annualDate(today.year)
+                    if(!next.isAfter(today)) next=annualDate(today.year+1)
+                    item.put("date",next.toString())
+                    store.edit().putString("events",rows.toString()).apply()
+                    ReminderScheduler.schedule(context,id,next.toString(),item.optString("time","09:00"),item.optString("title","Peringatan acara"),item.optString("note"))
+                }
+                break
+            }
+        }
     }
 }
 
