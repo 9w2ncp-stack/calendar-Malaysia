@@ -27,7 +27,15 @@ object ReminderScheduler {
             pending.cancel()
             return
         }
-        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        // Prefer exact delivery when Android grants the special access.
+        // Fall back to an inexact alarm rather than silently losing the reminder.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarm.canScheduleExactAlarms()) {
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        } else {
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+        }
         val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
         val ids = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
         ids.add(id.toString())
