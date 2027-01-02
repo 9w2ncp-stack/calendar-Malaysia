@@ -1002,28 +1002,30 @@ private fun KalendarMalaysiaApp(context: Context) {
                     }
                 }
             }
-            if(eventCategory=="birthday") {
-                Text(ui("Tarikh lahir","Date of birth",english)+if(birthDate.isBlank()) "" else ": $birthDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable {
+            if(isAnnualEventCategory(eventCategory)) {
+                Text(ui(if(eventCategory=="birthday") "Tarikh lahir asal" else "Tarikh asal / tarikh bermula",if(eventCategory=="birthday") "Original birth date" else "Original / start date",english)+if(birthDate.isBlank()) ui(" (pilih tarikh)"," (select date)",english) else ": $birthDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable {
                     val initial=runCatching{LocalDate.parse(birthDate)}.getOrDefault(LocalDate.now())
                     android.app.DatePickerDialog(context,{_,y,m,d->
-                        val born=LocalDate.of(y,m+1,d);birthDate=born.toString();eventDate=nextBirthday(born,LocalDate.now()).toString()
+                        val origin=LocalDate.of(y,m+1,d);birthDate=origin.toString();eventDate=nextAnnualOccurrence(origin,LocalDate.now()).toString()
                     },initial.year,initial.monthValue-1,initial.dayOfMonth).show()
                 }.padding(vertical=6.dp))
-                runCatching{LocalDate.parse(birthDate)}.getOrNull()?.let { born ->
-                    Text(ui("Umur sekarang: ${java.time.Period.between(born,LocalDate.now()).years} tahun","Current age: ${java.time.Period.between(born,LocalDate.now()).years} years",english),color=Teal,fontWeight=FontWeight.Bold)
-                    Text(ui("Dilahirkan pada hari ${born.dayOfWeek.getDisplayName(TextStyle.FULL,locale)}.","Born on a ${born.dayOfWeek.getDisplayName(TextStyle.FULL,locale)}.",english),color=Muted,fontSize=12.sp)
-                    Text(ui("Tarikh Hijri kelahiran: ${hijriLabel(born)}","Hijri birth date: ${hijriLabel(born)}",english),color=Muted,fontSize=12.sp)
+                runCatching{LocalDate.parse(birthDate)}.getOrNull()?.let { origin ->
+                    val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
+                    if(eventCategory=="birthday") Text(ui("Umur sekarang: $years tahun","Current age: $years years",english),color=Teal,fontWeight=FontWeight.Bold)
+                    else Text(ui("Ulang tahun ke-${years+1} pada ${nextAnnualOccurrence(origin,LocalDate.now())}","${years+1}th anniversary on ${nextAnnualOccurrence(origin,LocalDate.now())}",english),color=Teal,fontWeight=FontWeight.Bold)
                 }
+                Text(ui("Peringatan akan berulang setiap tahun secara automatik.","Reminder repeats automatically every year.",english),color=Muted,fontSize=11.sp)
+            } else {
+                Text(ui("Tarikh acara","Event date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=6.dp))
             }
-            Text(ui("Tarikh acara","Event date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=6.dp))
             OutlinedTextField(value=eventTime,onValueChange={v->eventTime=v.filter{it.isDigit()||it.toString()==":"}.take(5)},label={Text(ui("Masa (HH:mm)","Time (HH:mm)",english))},singleLine=true)
             OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
             OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
         }
     },confirmButton={TextButton(onClick={
-        val validBirth=eventCategory!="birthday" || runCatching{LocalDate.parse(birthDate)}.isSuccess
+        val validBirth=!isAnnualEventCategory(eventCategory) || runCatching{LocalDate.parse(birthDate)}.isSuccess
         if(title.isNotBlank() && validBirth && runCatching{LocalDate.parse(eventDate)}.isSuccess && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) {
-            val item=CalendarEvent(System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime,eventCategory,if(eventCategory=="birthday") birthDate else "")
+            val item=CalendarEvent(System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "")
             events=events+item;saveEvents(context,events);ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
         }
         showAdd=false
@@ -1072,11 +1074,12 @@ private fun stateNameEnglish(state:String):String = when(state) {
     "W.P. Putrajaya" -> "Putrajaya"
     else -> state
 }
-private fun nextBirthday(birth:LocalDate,today:LocalDate):LocalDate {
-    fun dateFor(year:Int):LocalDate = runCatching { LocalDate.of(year,birth.monthValue,birth.dayOfMonth) }.getOrElse { LocalDate.of(year,2,28) }
+private fun nextAnnualOccurrence(origin:LocalDate,today:LocalDate):LocalDate {
+    fun dateFor(year:Int):LocalDate = runCatching { LocalDate.of(year,origin.monthValue,origin.dayOfMonth) }.getOrElse { LocalDate.of(year,2,28) }
     val current=dateFor(today.year)
     return if(current.isBefore(today)) dateFor(today.year+1) else current
 }
+private fun nextBirthday(birth:LocalDate,today:LocalDate):LocalDate = nextAnnualOccurrence(birth,today)
 
 private fun holidayAppliesToState(h: JSONObject, state: String): Boolean {
     val applicable = h.optJSONArray("states")
