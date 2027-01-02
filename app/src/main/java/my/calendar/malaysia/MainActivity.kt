@@ -323,6 +323,11 @@ private fun KalendarMalaysiaApp(context: Context) {
     var eventTime by remember { mutableStateOf("09:00") }
     var eventCategory by remember { mutableStateOf("other") }
     var birthDate by remember { mutableStateOf("") }
+    val reminderPrefs = remember { context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE) }
+    var remindersEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("enabled", true)) }
+    var reminderSoundEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("sound", true)) }
+    var reminderVibrationEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("vibration", true)) }
+    var celebrationMessagesEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("celebrations", true)) }
     var reminderPermissionGranted by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) }
     val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> reminderPermissionGranted = granted }
     var showStates by remember { mutableStateOf(false) }
@@ -408,7 +413,8 @@ private fun KalendarMalaysiaApp(context: Context) {
             val parsedEvents=JSONArray(restoredEvents)
             val eventList=(0 until parsedEvents.length()).map { index ->
                 val item=parsedEvents.getJSONObject(index)
-                CalendarEvent(item.getLong("id"),item.getString("date"),item.getString("title"),item.optString("note"),item.optString("time","09:00"),item.optString("category","other"),item.optString("birthDate",""))
+                val attachmentArray=item.optJSONArray("attachments") ?: JSONArray()
+                CalendarEvent(item.getLong("id"),item.getString("date"),item.getString("title"),item.optString("note"),item.optString("time","09:00"),item.optString("category","other"),item.optString("birthDate",""),(0 until attachmentArray.length()).mapNotNull { attachmentArray.optString(it).takeIf(String::isNotBlank) })
             }
             require(eventList.all { it.id>0 && runCatching { LocalDate.parse(it.date) }.isSuccess && it.title.isNotBlank() && !it.title.contains(Regex("""\$\{[^}]+\}""")) && it.time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && it.time.substring(0,2).toInt()<24 }) { "Rekod acara dalam backup tidak sah." }
             require(eventList.map { it.id }.distinct().size==eventList.size) { "Backup mengandungi ID acara pendua." }
@@ -739,7 +745,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 when {
                                     item.personal!=null -> {
                                         val e=item.personal
-                                        EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
+                                        EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;eventAttachments=e.attachments;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
                                     }
                                     item.holiday!=null -> {
                                         val h=item.holiday
@@ -820,11 +826,11 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Text(ui("Tambah acara dan tetapkan masa untuk menerima notifikasi.","Add an event and set a time to receive a notification.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
                                 }
                             }
-                        } else upcoming.forEach { e -> EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
+                        } else upcoming.forEach { e -> EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;eventAttachments=e.attachments;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
                         val completed = events.filterNot { it in upcoming }
                         if (completed.isNotEmpty()) {
                             Text(ui("Peringatan terdahulu","Past reminders",english),color=Ink,fontWeight=FontWeight.Bold)
-                            completed.forEach { e -> EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
+                            completed.forEach { e -> EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;eventAttachments=e.attachments;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
                         }
                     }
                     3 -> {
@@ -1049,6 +1055,25 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                         section("Peringatan & Notifikasi","Peringatan & Notifikasi","Tetapan notifikasi acara dan peringatan.") {
                             Text(ui("${events.size} acara disimpan pada peranti.","${events.size} events are stored on this device.",english),color=Ink)
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text(ui("Peringatan acara","Event reminders",english),color=Ink,fontWeight=FontWeight.SemiBold); Text(ui("Hidupkan atau matikan semua peringatan berjadual.","Enable or disable all scheduled reminders.",english),color=Muted,fontSize=11.sp) }
+                                Switch(checked=remindersEnabled,onCheckedChange={enabled ->
+                                    remindersEnabled=enabled;reminderPrefs.edit().putBoolean("enabled",enabled).apply()
+                                    if(enabled) ReminderScheduler.rescheduleAll(context) else events.forEach { ReminderScheduler.cancel(context,it.id) }
+                                })
+                            }
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Text(ui("Bunyi notifikasi","Notification sound",english),color=Ink,modifier=Modifier.weight(1f))
+                                Switch(checked=reminderSoundEnabled,onCheckedChange={enabled -> reminderSoundEnabled=enabled;reminderPrefs.edit().putBoolean("sound",enabled).apply()})
+                            }
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Text(ui("Getaran","Vibration",english),color=Ink,modifier=Modifier.weight(1f))
+                                Switch(checked=reminderVibrationEnabled,onCheckedChange={enabled -> reminderVibrationEnabled=enabled;reminderPrefs.edit().putBoolean("vibration",enabled).apply()})
+                            }
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text(ui("Ucapan sambutan khas","Celebration messages",english),color=Ink,fontWeight=FontWeight.SemiBold); Text(ui("Ucapan hari lahir dan ulang tahun dalam notifikasi.","Birthday and anniversary messages in notifications.",english),color=Muted,fontSize=11.sp) }
+                                Switch(checked=celebrationMessagesEnabled,onCheckedChange={enabled -> celebrationMessagesEnabled=enabled;reminderPrefs.edit().putBoolean("celebrations",enabled).apply()})
+                            }
                             if(!reminderPermissionGranted && android.os.Build.VERSION.SDK_INT>=33) Button(onClick={reminderPermission.launch(Manifest.permission.POST_NOTIFICATIONS)},modifier=Modifier.fillMaxWidth()){Text(ui("Benarkan notifikasi","Allow notifications",english))}
                             Button(onClick={tab=2},modifier=Modifier.fillMaxWidth()){Text(ui("Buka pengurusan peringatan","Open reminders",english))}
                             Text(ui("Ketepatan masa masih bergantung pada tetapan bateri dan kebenaran Android.","Delivery timing still depends on Android battery settings and permissions.",english),color=Muted,fontSize=10.sp)
