@@ -366,6 +366,8 @@ private fun KalendarMalaysiaApp(context: Context) {
     var reminderSoundEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("sound", true)) }
     var reminderVibrationEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("vibration", true)) }
     var celebrationMessagesEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("celebrations", true)) }
+    var reminderTestStatus by remember { mutableStateOf("") }
+    var reminderDiagnosticsRefresh by remember { mutableIntStateOf(0) }
     var reminderPermissionGranted by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) }
     val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> reminderPermissionGranted = granted }
     var showStates by remember { mutableStateOf(false) }
@@ -1122,8 +1124,19 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Switch(checked=celebrationMessagesEnabled,onCheckedChange={enabled -> celebrationMessagesEnabled=enabled;reminderPrefs.edit().putBoolean("celebrations",enabled).apply()})
                             }
                             if(!reminderPermissionGranted && android.os.Build.VERSION.SDK_INT>=33) Button(onClick={reminderPermission.launch(Manifest.permission.POST_NOTIFICATIONS)},modifier=Modifier.fillMaxWidth()){Text(ui("Benarkan notifikasi","Allow notifications",english))}
+                            OutlinedButton(onClick={
+                                reminderTestStatus=runCatching { ReminderScheduler.sendTestNotification(context); "Notifikasi ujian dihantar sekarang." }.getOrElse { "Gagal: ${it.message ?: "ralat tidak diketahui"}" }
+                                reminderDiagnosticsRefresh++
+                            },modifier=Modifier.fillMaxWidth()){Text(ui("Hantar notifikasi ujian sekarang","Send test notification now",english))}
+                            OutlinedButton(onClick={
+                                reminderTestStatus=runCatching { ReminderScheduler.scheduleTestAlarm(context); "Alarm ujian didaftarkan. Kunci skrin dan tunggu kira-kira 1 minit." }.getOrElse { "Gagal daftar alarm: ${it.message ?: "ralat tidak diketahui"}" }
+                                reminderDiagnosticsRefresh++
+                            },modifier=Modifier.fillMaxWidth()){Text(ui("Uji alarm selepas 1 minit","Test alarm in 1 minute",english))}
+                            if(reminderTestStatus.isNotBlank()) Text(reminderTestStatus,color=Ink,fontSize=12.sp)
+                            val diagnosticText=remember(reminderDiagnosticsRefresh) { ReminderScheduler.diagnostics(context) }
+                            if(diagnosticText.isNotBlank()) Text(ui("Log diagnostik terkini:","Latest diagnostic log:",english)+"\\n"+diagnosticText.lines().takeLast(5).joinToString("\\n"),color=Muted,fontSize=10.sp)
                             Button(onClick={tab=2},modifier=Modifier.fillMaxWidth()){Text(ui("Buka pengurusan peringatan","Open reminders",english))}
-                            Text(ui("Ketepatan masa masih bergantung pada tetapan bateri dan kebenaran Android.","Delivery timing still depends on Android battery settings and permissions.",english),color=Muted,fontSize=10.sp)
+                            Text(ui("Ketepatan masa masih bergantung pada tetapan bateri dan kebenaran Android.","Delivery timing still depends on battery settings and Android permissions.",english),color=Muted,fontSize=10.sp)
                         }
                         section("Waktu Solat","Waktu Solat","Zon GPS, pilihan kawasan dan jadual JAKIM.") {
                             Text(ui("Zon semasa: $prayerZone • ${prayerAreaName(prayerZone)}","Current zone: $prayerZone • ${prayerAreaDisplay(prayerZone,true)}",english),color=Ink,fontWeight=FontWeight.SemiBold)
