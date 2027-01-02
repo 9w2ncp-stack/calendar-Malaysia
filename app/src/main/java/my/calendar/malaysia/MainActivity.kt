@@ -3,6 +3,8 @@ package my.calendar.malaysia
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.widget.ImageView
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1374,6 +1377,7 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
 }
 @Composable
 private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEdit:()->Unit,english:Boolean=false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -1389,6 +1393,21 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
                     }
                 }
                 if(event.note.isNotBlank()) Text(event.note,color=Muted,fontSize=11.sp)
+                val imageAttachments = event.attachments.filter { attachment ->
+                    runCatching { context.contentResolver.getType(Uri.parse(attachment))?.startsWith("image/") == true }.getOrDefault(false)
+                }
+                if(imageAttachments.isNotEmpty()) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        imageAttachments.take(4).forEach { attachment ->
+                            AndroidView(
+                                factory={ viewContext -> ImageView(viewContext).apply { scaleType=ImageView.ScaleType.CENTER_CROP; clipToOutline=true } },
+                                update={ imageView -> runCatching { imageView.setImageURI(Uri.parse(attachment)) }.onFailure { imageView.setImageDrawable(null) } },
+                                modifier=Modifier.size(58.dp).background(Color(0xFFE7EDF2),RoundedCornerShape(9.dp))
+                            )
+                        }
+                        if(imageAttachments.size>4) Text("+${imageAttachments.size-4}",color=Muted,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterVertically))
+                    }
+                }
                 if(event.attachments.isNotEmpty()) Text("📎 "+ui("${event.attachments.size} lampiran","${event.attachments.size} attachment(s)",english),color=Teal,fontSize=10.sp)
             }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
