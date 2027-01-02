@@ -2,6 +2,7 @@ package my.calendar.malaysia
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.ImageView
@@ -360,6 +361,8 @@ private fun KalendarMalaysiaApp(context: Context) {
     var note by remember { mutableStateOf("") }
     var eventTime by remember { mutableStateOf("09:00") }
     var eventCategory by remember { mutableStateOf("other") }
+    var weddingVenue by remember { mutableStateOf("") }
+    var pendingWeddingAnniversary by remember { mutableStateOf<CalendarEvent?>(null) }
     var birthDate by remember { mutableStateOf("") }
     val reminderPrefs = remember { context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE) }
     var remindersEnabled by remember { mutableStateOf(reminderPrefs.getBoolean("enabled", true)) }
@@ -1272,12 +1275,17 @@ private fun KalendarMalaysiaApp(context: Context) {
             Box {
                 OutlinedButton(onClick={categoryMenu=true},modifier=Modifier.fillMaxWidth()) { Text(eventCategoryLabel(eventCategory,english),modifier=Modifier.weight(1f)); Text("▾") }
                 DropdownMenu(expanded=categoryMenu,onDismissRequest={categoryMenu=false}) {
-                    listOf("birthday","wedding","anniversary","engagement","graduation","work","house","business","meeting","appointment","travel","other").forEach { key ->
+                    listOf("birthday","wedding_invitation","wedding","anniversary","engagement","graduation","work","house","business","meeting","appointment","travel","other").forEach { key ->
                         DropdownMenuItem(text={Text(eventCategoryLabel(key,english))},onClick={eventCategory=key;categoryMenu=false})
                     }
                 }
             }
-            if(isAnnualEventCategory(eventCategory)) {
+            if(eventCategory=="wedding_invitation") {
+                OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama pasangan","Couple names",english))},singleLine=true)
+                Text(ui("Tarikh majlis","Ceremony date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=6.dp))
+                OutlinedTextField(value=weddingVenue,onValueChange={weddingVenue=it},label={Text(ui("Tempat / alamat majlis","Venue / address",english))})
+                Text(ui("Lampirkan kad jemputan jika ada.","Attach the invitation card if available.",english),color=Muted,fontSize=11.sp)
+            } else if(isAnnualEventCategory(eventCategory)) {
                 Text(ui(if(eventCategory=="birthday") "Tarikh lahir asal" else "Tarikh asal / tarikh bermula",if(eventCategory=="birthday") "Original birth date" else "Original / start date",english)+if(birthDate.isBlank()) ui(" (pilih tarikh)"," (select date)",english) else ": $birthDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable {
                     val initial=runCatching{LocalDate.parse(birthDate)}.getOrDefault(LocalDate.now())
                     android.app.DatePickerDialog(context,{_,y,m,d->
@@ -1297,7 +1305,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                 Text(ui("Tarikh acara","Event date",english)+": $eventDate",color=Muted,modifier=Modifier.fillMaxWidth().clickable { val d=runCatching{LocalDate.parse(eventDate)}.getOrDefault(selected); android.app.DatePickerDialog(context,{_,y,m,day->eventDate=LocalDate.of(y,m+1,day).toString()},d.year,d.monthValue-1,d.dayOfMonth).show() }.padding(vertical=6.dp))
             }
             OutlinedTextField(value=eventTime,onValueChange={v->eventTime=v.filter{it.isDigit()||it.toString()==":"}.take(5)},label={Text(ui("Masa (HH:mm)","Time (HH:mm)",english))},singleLine=true)
-            OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
+            if(eventCategory!="wedding_invitation") OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
             OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
             if(eventFormError.isNotBlank()) Text(eventFormError,color=Color(0xFFB3261E),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
             Text(ui("Lampiran (gambar / PDF / fail)","Attachments (images / PDF / files)",english),color=Muted,fontSize=12.sp)
@@ -1309,7 +1317,8 @@ private fun KalendarMalaysiaApp(context: Context) {
         val parsedBirth=if(isAnnualEventCategory(eventCategory)) runCatching{LocalDate.parse(birthDate)}.getOrNull() else LocalDate.now()
         val validTime=eventTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d"))
         eventFormError=when {
-            title.isBlank() -> ui("Masukkan nama acara terlebih dahulu.","Enter an event title first.",english)
+            title.isBlank() -> ui("Masukkan nama acara / nama pasangan terlebih dahulu.","Enter an event or couple name first.",english)
+            eventCategory=="wedding_invitation" && weddingVenue.isBlank() -> ui("Masukkan tempat majlis perkahwinan.","Enter the wedding venue.",english)
             parsedDate==null -> ui("Tarikh acara tidak sah. Sila pilih tarikh semula.","Invalid event date. Please select the date again.",english)
             parsedBirth==null -> ui("Sila pilih tarikh asal untuk acara tahunan.","Select the original date for this annual event.",english)
             !validTime -> ui("Masa tidak sah. Gunakan format HH:mm (00:00–23:59).","Invalid time. Use HH:mm (00:00–23:59).",english)
@@ -1317,12 +1326,14 @@ private fun KalendarMalaysiaApp(context: Context) {
         }
         if(eventFormError.isBlank()) runCatching {
             val existing=editingEventId?.let { id -> events.firstOrNull { it.id==id } }
-            val item=CalendarEvent(existing?.id ?: System.currentTimeMillis(),parsedDate.toString(),title.trim(),note.trim(),eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "",eventAttachments)
+            val storedNote=if(eventCategory=="wedding_invitation") "Tempat: ${weddingVenue.trim()}"+if(note.isBlank()) "" else "\n${note.trim()}" else note.trim()
+            val item=CalendarEvent(existing?.id ?: System.currentTimeMillis(),parsedDate.toString(),title.trim(),storedNote,eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "",eventAttachments)
             val updated=if(existing==null) events+item else events.map { if(it.id==existing.id) item else it }
             saveEvents(context,updated)
             events=updated
             ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
-            showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError=""
+            if(eventCategory=="wedding_invitation" && existing==null) pendingWeddingAnniversary=item
+            showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError="";weddingVenue=""
         }.onFailure { eventFormError=ui("Gagal menyimpan acara: ${it.message ?: "ralat tidak diketahui"}","Could not save event: ${it.message ?: "unknown error"}",english) }
     }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError=""}){Text(ui("Batal","Cancel",english))}})
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
@@ -1333,6 +1344,7 @@ private fun KalendarMalaysiaApp(context: Context) {
 private fun isAnnualEventCategory(category:String):Boolean = category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")
 private fun eventCategoryLabel(category:String,english:Boolean=false):String = when(category) {
     "birthday" -> if(english) "🎂 Birthday" else "🎂 Hari Lahir"
+    "wedding_invitation" -> if(english) "💌 Wedding invitation" else "💌 Jemputan Perkahwinan"
     "wedding" -> if(english) "💍 Wedding anniversary" else "💍 Ulang Tahun Perkahwinan"
     "anniversary" -> if(english) "🎉 Anniversary" else "🎉 Ulang Tahun Istimewa"
     "engagement" -> if(english) "💞 Engagement anniversary" else "💞 Ulang Tahun Pertunangan"
