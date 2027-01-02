@@ -19,23 +19,77 @@ object ReminderScheduler {
     const val CHANNEL_ID = "calendar_event_celebrations_v2"
 
     fun schedule(context: Context, id: Long, date: String, time: String, title: String, note: String) {
+        ensureChannel(context)
         val settings = context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE)
         if (!settings.getBoolean("enabled", true)) {
             cancel(context, id)
             return
         }
-        val trigger = runCatching {
+        val trigger = try {
             LocalDateTime.parse("${date}T${time}:00").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        }.getOrNull() ?: return
+        } catch (failure: Exception) {
+            recordDiagnostic(context, "Jadual gagal: tarikh/masa tidak sah untuk $id (${failure.message})")
+            throw IllegalArgumentException("Tarikh atau masa peringatan tidak sah.", failure)
+        }
         val pending = pendingIntent(context, id, title, note)
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         if (trigger <= System.currentTimeMillis()) {
             alarm.cancel(pending)
             pending.cancel()
+            recordDiagnostic(context, "Tidak dijadualkan: masa acara telah berlalu untuk $id")
             return
         }
-        // Prefer exact delivery when Android grants the special access.
-        // Fall back to an inexact alarm rather than silently losing the reminder.
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarm.canScheduleExactAlarms()) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+            } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+            } else {
+                alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
+            }
+        } catch (failure: Exception) {
+            recordDiagnostic(context, "Alarm gagal dijadualkan untuk $id: ${failure.message}")
+            throw failure
+        }
+        val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
+        val ids = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
+        ids.add(id.toString())
+        prefs.edit().putStringSet("scheduled_ids", ids).putLong("next_$id", trigger).apply()
+        recordDiagnostic(context, "Alarm berjaya dijadualkan: $id pada $date $time")
+    }
+
+    private fun recordDiagnostic(context: Context, message: String) {
+        val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
+        val previous = prefs.getString("diagnostics", "").orEmpty().split("\n").filter { it.isNotBlank() }.takeLast(39)
+        prefs.edit().putString("diagnostics", (previous + "${System.currentTimeMillis()}|$message").joinToString("\n")).apply()
+    }
+
+    fun diagnostics(context: Context): String =
+        context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE).getString("diagnostics", "").orEmpty()
+
+    fun sendTestNotification(context: Context) {
+        ensureChannel(context)
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            throw SecurityException("Kebenaran notifikasi belum diberikan.")
+        }
+        val notification = NotificationCompat.Builder(context, channelId(context))
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Ujian Kalendar Malaysia")
+            .setContentText("Notifikasi ujian berjaya dihantar.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(987654, notification)
+        recordDiagnostic(context, "Notifikasi ujian dihantar terus")
+    }
+
+    fun scheduleTestAlarm(context: Context, delayMillis: Long = 60_000L) {
+        ensureChannel(context)
+        val intent = Intent(context, ReminderReceiver::class.java).putExtra("test_alarm", true)
+        val pending = PendingIntent.getBroadcast(context, 987655, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val trigger = System.currentTimeMillis() + delayMillis
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarm.canScheduleExactAlarms()) {
             alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
         } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -43,10 +97,7 @@ object ReminderScheduler {
         } else {
             alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pending)
         }
-        val prefs = context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE)
-        val ids = prefs.getStringSet("scheduled_ids", emptySet()).orEmpty().toMutableSet()
-        ids.add(id.toString())
-        prefs.edit().putStringSet("scheduled_ids", ids).apply()
+        recordDiagnostic(context, "Alarm ujian didaftarkan untuk ${java.time.Instant.ofEpochMilli(trigger)}")
     }
 
     private fun pendingIntent(context: Context, id: Long, title: String = "", note: String = ""): PendingIntent {
@@ -112,7 +163,13 @@ object ReminderScheduler {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         ReminderScheduler.ensureChannel(context)
+        if (intent.getBooleanExtra("test_alarm", false)) {
+            runCatching { ReminderScheduler.sendTestNotification(context) }
+            return
+        }
         val id = intent.getLongExtra("id", 0L)
+        context.getSharedPreferences("calendar_reminder_ledger", Context.MODE_PRIVATE).edit()
+            .putString("last_delivery", "${System.currentTimeMillis()}|$id").apply()
         val title = intent.getStringExtra("title") ?: "Peringatan acara"
         val note = intent.getStringExtra("note").orEmpty()
         var category = "other"
