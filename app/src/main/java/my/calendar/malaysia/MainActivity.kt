@@ -172,6 +172,29 @@ private fun CrashDiagnosticsScreen(report: String, onClear: () -> Unit) {
     }
 }
 
+private fun writeAutomaticBackup(context: Context) {
+    val root = JSONObject().put("format","kalendar-malaysia-backup").put("version",2).put("createdAt",System.currentTimeMillis()).put("automatic",true)
+    val stores = JSONObject()
+    listOf("calendar","calendar_prayer","calendar_reminder_settings").forEach { name ->
+        val values = JSONObject()
+        context.getSharedPreferences(name,Context.MODE_PRIVATE).all.forEach { (key,value) ->
+            val item = when(value) {
+                is String -> JSONObject().put("type","s").put("value",value)
+                is Boolean -> JSONObject().put("type","b").put("value",value)
+                is Int -> JSONObject().put("type","i").put("value",value)
+                is Long -> JSONObject().put("type","l").put("value",value)
+                is Float -> JSONObject().put("type","f").put("value",value.toDouble())
+                is Set<*> -> JSONObject().put("type","ss").put("value",JSONArray(value.map { it.toString() }))
+                else -> error("Unsupported preference type: $key")
+            }
+            values.put(key,item)
+        }
+        stores.put(name,values)
+    }
+    root.put("preferences",stores)
+    context.openFileOutput("kalendar-malaysia-auto-backup.json",Context.MODE_PRIVATE).bufferedWriter().use { it.write(root.toString(2)) }
+}
+
 private fun loadEvents(context: Context): List<CalendarEvent> {
     val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
     return runCatching {
@@ -345,6 +368,10 @@ private fun KalendarMalaysiaApp(context: Context) {
     var officialSchedules by remember { mutableStateOf(OfficialSchedulesRepository.cached(context)) }
     var expandedSettingsSection by remember { mutableStateOf("Kalendar & Cuti") }
     var backupStatus by remember { mutableStateOf("Backup belum dibuat.") }
+    var showResetWarning by remember { mutableStateOf(false) }
+    var showResetConfirm by remember { mutableStateOf(false) }
+    var resetPhrase by remember { mutableStateOf("") }
+    var autoBackupStatus by remember { mutableStateOf("Backup automatik akan dikemas kini apabila data atau tetapan berubah.") }
     var snapshotAvailable by remember { mutableStateOf(context.getFileStreamPath("kalendar-malaysia-pre-restore.json").exists()) }
     val exportSnapshot = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) runCatching {
@@ -359,7 +386,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             val root = JSONObject().put("format","kalendar-malaysia-backup").put("version",2)
                 .put("createdAt",System.currentTimeMillis())
             val stores = JSONObject()
-            listOf("calendar","calendar_prayer").forEach { name ->
+            listOf("calendar","calendar_prayer","calendar_reminder_settings").forEach { name ->
                 val values = JSONObject()
                 context.getSharedPreferences(name,Context.MODE_PRIVATE).all.forEach { (key,value) ->
                     val item = when(value) {
@@ -387,7 +414,7 @@ private fun KalendarMalaysiaApp(context: Context) {
             val root=JSONObject(raw)
             require(root.optString("format")=="kalendar-malaysia-backup" && root.optInt("version") in 1..2) { "Format atau versi backup tidak sah." }
             val stores=root.getJSONObject("preferences")
-            val names=listOf("calendar","calendar_prayer")
+            val names=listOf("calendar","calendar_prayer","calendar_reminder_settings")
             val validated=linkedMapOf<String,MutableMap<String,Any>>()
             names.forEach { name ->
                 val values=stores.optJSONObject(name) ?: error("Data $name tiada dalam backup.")
@@ -478,6 +505,11 @@ private fun KalendarMalaysiaApp(context: Context) {
         }.onSuccess {
             backupStatus="Restore berjaya. Snapshot sebelum restore disimpan dalam storan dalaman; alarm lama dibatalkan dan peringatan baharu dipasang semula."
         }.onFailure { backupStatus="Restore gagal: ${it.message}" }
+    }
+    LaunchedEffect(events,state,english,themeId,prayerZone,salaryDay,selectedDeviceCalendarId,remindersEnabled,reminderSoundEnabled,reminderVibrationEnabled,celebrationMessagesEnabled) {
+        runCatching { writeAutomaticBackup(context) }
+            .onSuccess { autoBackupStatus = ui("Backup automatik dikemas kini pada peranti ini.","Automatic backup updated on this device.",english) }
+            .onFailure { autoBackupStatus = ui("Backup automatik gagal.","Automatic backup failed.",english) }
     }
     LaunchedEffect(prayerZone) {
         prayerRows = PrayerTimesRepository.cached(context, prayerZone, YearMonth.now())
@@ -1165,10 +1197,15 @@ private fun KalendarMalaysiaApp(context: Context) {
                             }
                         }
                         section("Backup & Restore","Backup & Restore","Eksport dan pulihkan data aplikasi tanpa Google Drive.") {
-                            Text(ui("Eksport acara peribadi dan tetapan ke satu fail JSON untuk dipindahkan ke telefon baharu.","Export personal events and settings to one JSON file for transfer to a new phone.",english),color=Muted,fontSize=12.sp)
-                            Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()){Text(ui("EKSPORT BACKUP","EXPORT BACKUP",english))}
+                            Text(ui("Backup automatik disimpan sebagai JSON dalam storan dalaman aplikasi setiap kali data atau tetapan berubah. Fail ini kekal pada telefon ini; untuk pindah ke telefon lain, gunakan eksport manual.","Automatic JSON backup is saved in app storage whenever data or settings change. It stays on this phone; use manual export to transfer it to another phone.",english),color=Muted,fontSize=12.sp)
+                            Text(autoBackupStatus,color=activeTheme.accent,fontSize=11.sp)
+                            OutlinedButton(onClick={runCatching { writeAutomaticBackup(context); autoBackupStatus=ui("Backup automatik dikemas kini.","Automatic backup updated.",english) }},modifier=Modifier.fillMaxWidth()){Text(ui("BUAT BACKUP SEKARANG","BACK UP NOW",english))}
+                            Button(onClick={exportBackup.launch("Kalendar-Malaysia-Backup.json")},modifier=Modifier.fillMaxWidth()){Text(ui("EKSPORT BACKUP MANUAL","EXPORT MANUAL BACKUP",english))}
                             OutlinedButton(onClick={importBackup.launch("application/json")},modifier=Modifier.fillMaxWidth()){Text(ui("RESTORE BACKUP","RESTORE BACKUP",english))}
                             OutlinedButton(onClick={exportSnapshot.launch("Kalendar-Malaysia-Snapshot-Pra-Restore.json")},enabled=snapshotAvailable,modifier=Modifier.fillMaxWidth()){Text(ui("EKSPORT SNAPSHOT PRA-RESTORE","EXPORT PRE-RESTORE SNAPSHOT",english))}
+                            Divider()
+                            Text(ui("Reset tetapan tidak memadam acara, lampiran atau rekod peribadi.","Reset does not delete events, attachments or personal records.",english),color=Muted,fontSize=12.sp)
+                            OutlinedButton(onClick={showResetWarning=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color(0xFFB42318))){Text(ui("KEMBALIKAN TETAPAN ASAL","RESET SETTINGS TO DEFAULT",english))}
                             Text(backupStatus,color=activeTheme.accent,fontSize=12.sp)
                         }
                     }
@@ -1176,6 +1213,33 @@ private fun KalendarMalaysiaApp(context: Context) {
             }
         }
     }
+    if(showResetWarning) AlertDialog(
+        onDismissRequest={showResetWarning=false},
+        title={Text(ui("Amaran reset tetapan","Reset settings warning",english))},
+        text={Text(ui("Tetapan negeri, bahasa, tema, zon solat, pilihan kalendar peranti dan peringatan akan dikembalikan kepada asal. Acara, lampiran dan rekod peribadi dikekalkan. Backup automatik dibuat sebelum reset. Teruskan?","State, language, theme, prayer zone, device calendar selection and reminder preferences will return to defaults. Events, attachments and personal records are preserved. An automatic backup is made before reset. Continue?",english))},
+        confirmButton={TextButton(onClick={showResetWarning=false;resetPhrase="";showResetConfirm=true}){Text(ui("TERUSKAN","CONTINUE",english))}},
+        dismissButton={TextButton(onClick={showResetWarning=false}){Text(ui("BATAL","CANCEL",english))}}
+    )
+    if(showResetConfirm) AlertDialog(
+        onDismissRequest={showResetConfirm=false;resetPhrase=""},
+        title={Text(ui("Pengesahan kedua","Second confirmation",english))},
+        text={Column { Text(ui("Taip RESET TETAPAN dengan tepat untuk meneruskan.","Type RESET TETAPAN exactly to continue.",english)); OutlinedTextField(value=resetPhrase,onValueChange={resetPhrase=it},label={Text("RESET TETAPAN")},singleLine=true) }},
+        confirmButton={TextButton(enabled=resetPhrase=="RESET TETAPAN",onClick={
+            runCatching {
+                writeAutomaticBackup(context)
+                check(context.getSharedPreferences("calendar",0).edit().putString("state","Semua Negeri").putBoolean("english",false).putString("theme_id","jalur").putInt("private_salary_day",25).putLong("device_calendar_id",-1L).commit())
+                check(context.getSharedPreferences("calendar_prayer",0).edit().putString("zone","SGR01").commit())
+                check(reminderPrefs.edit().putBoolean("enabled",true).putBoolean("sound",true).putBoolean("vibration",true).putBoolean("celebrations",true).commit())
+                state="Semua Negeri";english=false;themeId="jalur";salaryDay="25";selectedDeviceCalendarId=-1L;prayerZone="SGR01"
+                remindersEnabled=true;reminderSoundEnabled=true;reminderVibrationEnabled=true;celebrationMessagesEnabled=true
+                ReminderScheduler.rescheduleAll(context)
+                expandedSettingsSection="Kalendar & Cuti"
+                backupStatus="Tetapan asal dipulihkan. Semua acara dan rekod dikekalkan."
+            }.onFailure { backupStatus="Reset gagal: ${it.message}" }
+            showResetConfirm=false;resetPhrase=""
+        }){Text(ui("SAHKAN RESET","CONFIRM RESET",english))}},
+        dismissButton={TextButton(onClick={showResetConfirm=false;resetPhrase=""}){Text(ui("BATAL","CANCEL",english))}}
+    )
     if(showAdd) AlertDialog(onDismissRequest={showAdd=false},title={Text(if(editingEventId!=null) ui("Edit acara","Edit event",english) else ui("Acara baharu","New event",english))},text={
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             var categoryMenu by remember { mutableStateOf(false) }
