@@ -732,7 +732,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 when {
                                     item.personal!=null -> {
                                         val e=item.personal
-                                        EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
+                                        EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
                                     }
                                     item.holiday!=null -> {
                                         val h=item.holiday
@@ -813,11 +813,11 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Text(ui("Tambah acara dan tetapkan masa untuk menerima notifikasi.","Add an event and set a time to receive a notification.",english),color=Muted,fontSize=12.sp,textAlign=TextAlign.Center)
                                 }
                             }
-                        } else upcoming.forEach { e -> EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
+                        } else upcoming.forEach { e -> EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
                         val completed = events.filterNot { it in upcoming }
                         if (completed.isNotEmpty()) {
                             Text(ui("Peringatan terdahulu","Past reminders",english),color=Ink,fontWeight=FontWeight.Bold)
-                            completed.forEach { e -> EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
+                            completed.forEach { e -> EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{v->v.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0}) }
                         }
                     }
                     3 -> {
