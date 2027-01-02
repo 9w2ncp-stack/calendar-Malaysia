@@ -46,7 +46,7 @@ object OfficialSchedulesRepository {
 
         try {
             val html = fetch(KWAP_URL)
-            val rows = parsePensionRows(html)
+            val rows = parsePensionRows(html, year)
             if (rows.size == 12) {
                 val array = JSONArray()
                 rows.forEach { array.put(JSONObject().put("month", it.month).put("date", it.date).put("day", it.day)) }
@@ -86,7 +86,7 @@ object OfficialSchedulesRepository {
         } finally { connection.disconnect() }
     }
 
-    private fun parsePensionRows(html: String): List<PensionPayment> {
+    private fun parsePensionRows(html: String, year: Int): List<PensionPayment> {
         val monthNames = listOf("JANUARI","FEBRUARI","MAC","APRIL","MEI","JUN","JULAI","OGOS","SEPTEMBER","OKTOBER","NOVEMBER","DISEMBER")
         val rows = Regex("(?is)<tr[^>]*>(.*?)</tr>").findAll(html).mapNotNull { match ->
             val cells = Regex("(?is)<t[dh][^>]*>(.*?)</t[dh]>").findAll(match.groupValues[1])
