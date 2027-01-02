@@ -1271,7 +1271,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                     val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
                     if(eventCategory=="birthday") Text(ui("Umur sekarang: $years tahun","Current age: $years years",english),color=Teal,fontWeight=FontWeight.Bold)
                     else {
-                        val anniversaryNo=(runCatching { LocalDate.parse(eventDate).year-origin.year }.getOrDefault(years)+1).coerceAtLeast(1)
+                        val anniversaryNo=annualOccurrenceNumber(origin,nextAnnualOccurrence(origin,LocalDate.now()))
                         Text(ui("Ulang tahun ke-$anniversaryNo pada ${nextAnnualOccurrence(origin,LocalDate.now())}","Anniversary #$anniversaryNo on ${nextAnnualOccurrence(origin,LocalDate.now())}",english),color=Teal,fontWeight=FontWeight.Bold)
                     }
                 }
@@ -1347,6 +1347,7 @@ private fun nextAnnualOccurrence(origin:LocalDate,today:LocalDate):LocalDate {
     val current=dateFor(today.year)
     return if(current.isBefore(today)) dateFor(today.year+1) else current
 }
+private fun annualOccurrenceNumber(origin:LocalDate,occurrence:LocalDate):Int = (occurrence.year-origin.year).coerceAtLeast(0)
 private fun nextBirthday(birth:LocalDate,today:LocalDate):LocalDate = nextAnnualOccurrence(birth,today)
 
 private fun holidayAppliesToState(h: JSONObject, state: String): Boolean {
@@ -1459,7 +1460,7 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
                     val origin=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
                     if(origin!=null) {
                         val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
-                        val anniversaryNo=(runCatching { LocalDate.parse(event.date).year-origin.year }.getOrDefault(years)+1).coerceAtLeast(1)
+                        val anniversaryNo=annualOccurrenceNumber(origin,nextAnnualOccurrence(origin,LocalDate.now()))
                         val detail=if(event.category=="birthday") ui("Umur: $years tahun","Age: $years years",english) else ui("Ulang tahun ke-$anniversaryNo","Anniversary #$anniversaryNo",english)
                         Text(ui("Tarikh asal: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • $detail","Original date: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • $detail",english),color=Muted,fontSize=10.sp)
                     }
