@@ -16,6 +16,8 @@ A free, open-source native Android calendar for Malaysia.
 - Initial 2027 federal holiday dataset and KPM school term/break dates, with source references and caveats.
 
 ## Integrated v1.1.0 candidate
+
+Latest compile repair: the Android exact-alarm settings intent now assigns its package URI to the intent's own `data` property (avoids shadowing the calendar JSON state).
 The six upgrade tracks are being integrated into one candidate release rather than split into separate APK releases. Existing calendar data, local event records and JSON backup format must remain compatible.
 
 - Exact reminder alarms are used when Android grants exact-alarm access; otherwise the app retains an inexact fallback and exposes the Android access screen.
