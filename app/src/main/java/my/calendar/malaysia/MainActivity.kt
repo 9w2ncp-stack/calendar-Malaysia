@@ -1584,6 +1584,17 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
                 if(event.attachments.isNotEmpty()) Text("📎 "+ui("${event.attachments.size} lampiran","${event.attachments.size} attachment(s)",english),color=Teal,fontSize=10.sp)
             }
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                IconButton(onClick={
+                    val shareText=buildString {
+                        append(eventCategoryLabel(event.category,false)).append("\n")
+                        append(event.title).append("\n")
+                        append("Tarikh: ").append(event.date).append("\n")
+                        append("Masa: ").append(event.time).append("\n")
+                        if(event.note.isNotBlank()) append(event.note).append("\n")
+                    }
+                    val send=Intent(Intent.ACTION_SEND).apply { type="text/plain"; putExtra(Intent.EXTRA_TEXT,shareText) }
+                    context.startActivity(Intent.createChooser(send,"Kongsi acara"))
+                }){Icon(Icons.Default.Share,null,tint=Teal)}
                 IconButton(onClick=onEdit){Icon(Icons.Default.Edit,null,tint=Teal)}
                 IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
             }
