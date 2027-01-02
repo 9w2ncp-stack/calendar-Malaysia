@@ -643,7 +643,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                         OutlinedButton(
                                             onClick = {
                                                 val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                                                    data = android.net.Uri.parse("package:" + context.packageName)
+                                                    this.data = android.net.Uri.parse("package:" + context.packageName)
                                                 }
                                                 runCatching { context.startActivity(intent) }
                                             },
