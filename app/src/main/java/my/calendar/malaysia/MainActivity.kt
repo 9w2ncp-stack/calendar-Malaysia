@@ -1219,7 +1219,9 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Divider(color=Muted.copy(alpha=0.25f))
                                     Text(ui("Dibangunkan oleh","Developed by",english),color=Muted,fontSize=12.sp)
                                     Text("@NCP",color=activeTheme.accent,fontWeight=FontWeight.ExtraBold,fontSize=22.sp)
-                                    Text(ui("Versi 1.1.0","Version 1.1.0",english),color=Ink,fontWeight=FontWeight.SemiBold)
+                                    Text(ui("Versi ${BuildConfig.VERSION_NAME} • Kod ${BuildConfig.VERSION_CODE}","Version ${BuildConfig.VERSION_NAME} • Code ${BuildConfig.VERSION_CODE}",english),color=Ink,fontWeight=FontWeight.SemiBold)
+                                    Text(ui("Build CI: ${BuildConfig.CI_BUILD_NUMBER}","CI build: ${BuildConfig.CI_BUILD_NUMBER}",english),color=Muted,fontSize=11.sp)
+                                    Text(ui("Tarikh binaan: ${BuildConfig.BUILD_DATE}","Build date: ${BuildConfig.BUILD_DATE}",english),color=Muted,fontSize=11.sp)
                                     Text(ui("Terima kasih kerana menggunakan Kalendar Malaysia.","Thank you for using Kalendar Malaysia.",english),color=Muted,fontSize=11.sp,textAlign=TextAlign.Center)
                                 }
                             }
