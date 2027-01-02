@@ -171,10 +171,21 @@ private fun CrashDiagnosticsScreen(report: String, onClear: () -> Unit) {
 
 private fun loadEvents(context: Context): List<CalendarEvent> {
     val raw = context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]"
-    return try {
+    return runCatching {
         val a = JSONArray(raw)
-        (0 until a.length()).map { val o = a.getJSONObject(it); CalendarEvent(o.getLong("id"),o.getString("date"),o.getString("title"),o.optString("note"),o.optString("time","09:00"),o.optString("category","other"),o.optString("birthDate","")) }
-    } catch (_: Exception) { emptyList() }
+        (0 until a.length()).mapNotNull { index ->
+            runCatching {
+                val o = a.optJSONObject(index) ?: return@runCatching null
+                val id = o.optLong("id", 0L)
+                val date = o.optString("date")
+                val title = o.optString("title").trim()
+                val time = o.optString("time", "09:00")
+                if (id == 0L || title.isBlank() || runCatching { LocalDate.parse(date) }.isFailure ||
+                    !time.matches(Regex("[0-2][0-9]:[0-5][0-9]")) || time.substring(0,2).toInt() >= 24) return@runCatching null
+                CalendarEvent(id,date,title,o.optString("note"),time,o.optString("category","other"),o.optString("birthDate",""))
+            }.getOrNull()
+        }.distinctBy { it.id }
+    }.getOrDefault(emptyList())
 }
 private fun saveEvents(context: Context, events: List<CalendarEvent>) {
     val a = JSONArray()
@@ -1097,7 +1108,10 @@ private fun KalendarMalaysiaApp(context: Context) {
                 runCatching{LocalDate.parse(birthDate)}.getOrNull()?.let { origin ->
                     val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
                     if(eventCategory=="birthday") Text(ui("Umur sekarang: $years tahun","Current age: $years years",english),color=Teal,fontWeight=FontWeight.Bold)
-                    else Text(ui("Ulang tahun ke-${years+1} pada ${nextAnnualOccurrence(origin,LocalDate.now())}","${years+1}th anniversary on ${nextAnnualOccurrence(origin,LocalDate.now())}",english),color=Teal,fontWeight=FontWeight.Bold)
+                    else {
+                        val anniversaryNo=(runCatching { LocalDate.parse(eventDate).year-origin.year }.getOrDefault(years)+1).coerceAtLeast(1)
+                        Text(ui("Ulang tahun ke-$anniversaryNo pada ${nextAnnualOccurrence(origin,LocalDate.now())}","Anniversary #$anniversaryNo on ${nextAnnualOccurrence(origin,LocalDate.now())}",english),color=Teal,fontWeight=FontWeight.Bold)
+                    }
                 }
                 Text(ui("Peringatan akan berulang setiap tahun secara automatik.","Reminder repeats automatically every year.",english),color=Muted,fontSize=11.sp)
             } else {
@@ -1275,7 +1289,8 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,engl
                     val origin=runCatching{LocalDate.parse(event.birthDate)}.getOrNull()
                     if(origin!=null) {
                         val years=java.time.Period.between(origin,LocalDate.now()).years.coerceAtLeast(0)
-                        val detail=if(event.category=="birthday") ui("Umur: $years tahun","Age: $years years",english) else ui("Ulang tahun ke-${years+1}","Anniversary #${years+1}",english)
+                        val anniversaryNo=(runCatching { LocalDate.parse(event.date).year-origin.year }.getOrDefault(years)+1).coerceAtLeast(1)
+                        val detail=if(event.category=="birthday") ui("Umur: $years tahun","Age: $years years",english) else ui("Ulang tahun ke-$anniversaryNo","Anniversary #$anniversaryNo",english)
                         Text(ui("Tarikh asal: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale("ms","MY")))} • $detail","Original date: ${origin.format(DateTimeFormatter.ofPattern("dd MMM yyyy",Locale.ENGLISH))} • $detail",english),color=Muted,fontSize=10.sp)
                     }
                 }
