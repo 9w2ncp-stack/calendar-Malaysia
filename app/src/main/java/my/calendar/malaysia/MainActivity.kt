@@ -69,7 +69,10 @@ private val malaysiaThemes = listOf(
     MalaysiaThemeOption("bunga", "Bunga Raya", Color(0xFFB21F55), Color(0xFF173B68), Color(0xFFFFF7FA), Color(0xFFF7EEF2), Color(0xFFFFC857)),
     MalaysiaThemeOption("tropika", "Tropika Malaysia", Color(0xFF087F6B), Color(0xFF075985), Color(0xFFF2FCF8), Color(0xFFEAF4F1), Color(0xFFFFC928)),
     MalaysiaThemeOption("malam", "Malam Merdeka", Color(0xFFFFC928), Color(0xFF102A43), Color(0xFF18344F), Color(0xFF10243A), Color(0xFFFFC928)),
-    MalaysiaThemeOption("minimal", "Putih Premium", Color(0xFF245A9B), Color(0xFF173B68), Color(0xFFFFFFFF), Color(0xFFF4F6F8), Color(0xFFD6A72C))
+    MalaysiaThemeOption("minimal", "Putih Premium", Color(0xFF245A9B), Color(0xFF173B68), Color(0xFFFFFFFF), Color(0xFFF4F6F8), Color(0xFFD6A72C)),
+    MalaysiaThemeOption("batik", "Batik Nusantara", Color(0xFFB45309), Color(0xFF164E63), Color(0xFFFFF7ED), Color(0xFFF5EDE2), Color(0xFF0F766E)),
+    MalaysiaThemeOption("merdeka", "Merdeka Gemilang", Color(0xFFDC2626), Color(0xFF123B78), Color(0xFFFFF8F1), Color(0xFFF1F5FC), Color(0xFFFBBF24)),
+    MalaysiaThemeOption("zamrud", "Zamrud Diraja", Color(0xFF047857), Color(0xFF064E3B), Color(0xFFF2FBF5), Color(0xFFE7F3EC), Color(0xFFD6B45A))
 )
 private fun ui(ms: String, en: String, english: Boolean): String = if (english) en else ms
 private fun prayerAreaName(zone: String): String = when (zone.uppercase()) {
@@ -902,17 +905,54 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 TextButton(onClick={english=false;context.getSharedPreferences("calendar",0).edit().putBoolean("english",false).apply()}){Text("BM")}
                                 TextButton(onClick={english=true;context.getSharedPreferences("calendar",0).edit().putBoolean("english",true).apply()}){Text("EN")}
                             }
+                            Text(ui("Pilih warna dan identiti visual aplikasi. Tema akan digunakan pada paparan utama, kad, navigasi dan elemen hiasan.","Choose the app colours and visual identity. The theme is applied across the home screen, cards, navigation and decorative elements.",english),color=Muted,fontSize=12.sp)
+                            Card(shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                                    Row(verticalAlignment=Alignment.CenterVertically) {
+                                        Text("🇲🇾",fontSize=24.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("KALENDAR MALAYSIA",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
+                                            Text(activeTheme.name,color=activeTheme.gold,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                                        }
+                                        Icon(Icons.Default.Palette,null,tint=activeTheme.gold)
+                                    }
+                                    Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                        listOf(activeTheme.accent,activeTheme.blue,activeTheme.gold,activeTheme.surface).forEach { swatch ->
+                                            Box(Modifier.weight(1f).height(9.dp).background(swatch,RoundedCornerShape(6.dp)))
+                                        }
+                                    }
+                                }
+                            }
                             malaysiaThemes.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
                                     pair.forEach { option ->
-                                        Card(modifier=Modifier.weight(1f).clickable { themeId=option.id;context.getSharedPreferences("calendar",0).edit().putString("theme_id",option.id).apply() },shape=RoundedCornerShape(12.dp),border=if(themeId==option.id) androidx.compose.foundation.BorderStroke(2.dp,option.accent) else null,colors=CardDefaults.cardColors(containerColor=option.surface)) {
-                                            Column(Modifier.padding(9.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                                                Box(Modifier.fillMaxWidth().height(8.dp).background(option.accent,RoundedCornerShape(5.dp)))
-                                                Text(option.name,color=if(option.id=="malam") Color.White else Ink,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
-                                                Text(if(themeId==option.id) ui("Dipilih","Selected",english) else ui("Pilih tema","Choose theme",english),color=if(option.id=="malam") option.gold else option.accent,fontSize=10.sp,fontWeight=FontWeight.Medium)
+                                        Card(modifier=Modifier.weight(1f).clickable {
+                                            themeId=option.id
+                                            context.getSharedPreferences("calendar",0).edit().putString("theme_id",option.id).apply()
+                                        },shape=RoundedCornerShape(15.dp),
+                                            border=if(themeId==option.id) androidx.compose.foundation.BorderStroke(2.dp,option.accent) else androidx.compose.foundation.BorderStroke(1.dp,option.blue.copy(alpha=0.16f)),
+                                            colors=CardDefaults.cardColors(containerColor=option.surface)) {
+                                            Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                                Box(Modifier.fillMaxWidth().height(27.dp).background(option.blue,RoundedCornerShape(8.dp))) {
+                                                    Row(Modifier.align(Alignment.CenterStart).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                        Text("🇲🇾",fontSize=13.sp)
+                                                        Spacer(Modifier.width(5.dp))
+                                                        Box(Modifier.size(8.dp).background(option.gold,CircleShape))
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Box(Modifier.size(8.dp).background(option.accent,CircleShape))
+                                                    }
+                                                }
+                                                Text(option.name,color=if(option.id=="malam") Ink else Ink,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                                    Box(Modifier.size(8.dp).background(option.accent,CircleShape))
+                                                    Spacer(Modifier.width(5.dp))
+                                                    Text(if(themeId==option.id) ui("Sedang digunakan","In use",english) else ui("Tekan untuk pilih","Tap to select",english),color=option.blue,fontSize=10.sp,fontWeight=if(themeId==option.id) FontWeight.Bold else FontWeight.Medium)
+                                                }
                                             }
                                         }
                                     }
+                                    if(pair.size==1) Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
