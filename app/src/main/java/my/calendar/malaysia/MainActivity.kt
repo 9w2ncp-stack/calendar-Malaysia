@@ -703,37 +703,59 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 Text(month.year.toString(),fontWeight=FontWeight.Bold,color=Ink,fontSize=18.sp)
                                 TextButton(onClick={month=month.plusYears(1)}){Text((month.year+1).toString()+" ›")}
                             }
-                            val allPersonal=events.filter { runCatching { LocalDate.parse(it.date).year==month.year }.getOrDefault(false) }.sortedBy { it.date+"T"+it.time }
-                            val allHolidays=holidayNames.filter { h -> runCatching { LocalDate.parse(h.optString("date")).year==month.year }.getOrDefault(false) && holidayAppliesToState(h,state) }.sortedBy { it.optString("date") }
-                            val allBreaks=schoolBreaks.filter { (_,p) -> runCatching { LocalDate.parse(p.optString(0)).year<=month.year && LocalDate.parse(p.optString(1)).year>=month.year }.getOrDefault(false) }.sortedBy { it.second.optString(0) }
+                            val allPersonal=events.filter { runCatching { LocalDate.parse(it.date).year==month.year }.getOrDefault(false) }
+                            val allHolidays=holidayNames.filter { h -> runCatching { LocalDate.parse(h.optString("date")).year==month.year }.getOrDefault(false) && holidayAppliesToState(h,state) }
+                                .distinctBy { "${it.optString("date")}|${it.optString("name")}|${it.optString("type")}" }
+                            val allBreaks=schoolBreaks.filter { (_,p) -> runCatching { LocalDate.parse(p.optString(0)).year<=month.year && LocalDate.parse(p.optString(1)).year>=month.year }.getOrDefault(false) }
+                                .distinctBy { (group,p) -> "$group|${p.optString(0)}|${p.optString(1)}|${p.optString(2)}" }
+                            data class AllEventItem(val date:LocalDate,val order:Int,val time:String,val title:String,val personal:CalendarEvent?=null,val holiday:JSONObject?=null,val school:Pair<String,JSONArray>?=null)
+                            val allItems = buildList {
+                                allPersonal.forEach { e -> runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { add(AllEventItem(it,0,e.time,e.title,personal=e)) } }
+                                allHolidays.forEach { h -> runCatching { LocalDate.parse(h.optString("date")) }.getOrNull()?.let { add(AllEventItem(it,1,"00:00",h.optString("name"),holiday=h)) } }
+                                allBreaks.forEach { (group,p) ->
+                                    val startDate=runCatching { LocalDate.parse(p.optString(0)) }.getOrNull()
+                                    val endDate=runCatching { LocalDate.parse(p.optString(1)) }.getOrNull()
+                                    if(startDate!=null && endDate!=null) {
+                                        val displayDate=if(startDate.year<month.year) LocalDate.of(month.year,1,1) else startDate
+                                        add(AllEventItem(displayDate,2,"00:00",p.optString(2),school=group to p))
+                                    }
+                                }
+                            }.sortedWith(compareBy<AllEventItem> { it.date }.thenBy { it.order }.thenBy { it.time }.thenBy { it.title.lowercase(Locale.ROOT) })
                             AssistChip(onClick={},label={Text("${allPersonal.size} "+ui("Acara saya","Personal",english))},leadingIcon={Icon(Icons.Default.Event,null)})
                             AssistChip(onClick={},label={Text("${allHolidays.size} "+ui("Cuti umum","Public holidays",english))},leadingIcon={Icon(Icons.Default.Flag,null)})
                             AssistChip(onClick={},label={Text("${allBreaks.size} "+ui("Cuti sekolah","School breaks",english))},leadingIcon={Icon(Icons.Default.School,null)})
-                            if(allPersonal.isEmpty() && allHolidays.isEmpty() && allBreaks.isEmpty()) Text(ui("Tiada acara untuk tahun ini.","No events for this year.",english),color=Muted,modifier=Modifier.padding(12.dp))
-                            allPersonal.forEach { e ->
-                                EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
-                            }
-                            allHolidays.forEach { h ->
-                                val d=runCatching { LocalDate.parse(h.optString("date")) }.getOrNull()
-                                if(d!=null) Card(Modifier.fillMaxWidth().padding(vertical=3.dp).clickable { selected=d;month=YearMonth.from(d);tab=0 },shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface)) {
-                                    Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-                                        Text(celebrationIcon(h.optString("name")),fontSize=22.sp)
-                                        Spacer(Modifier.width(10.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(holidayTitle(h.optString("name"),english),color=Ink,fontWeight=FontWeight.SemiBold)
-                                            Text(d.format(DateTimeFormatter.ofPattern("EEEE, dd MMMM",locale)),color=Teal,fontSize=11.sp)
-                                        }
-                                        Icon(Icons.Default.ChevronRight,null,tint=Muted)
+                            if(allItems.isEmpty()) Text(ui("Tiada acara untuk tahun ini.","No events for this year.",english),color=Muted,modifier=Modifier.padding(12.dp))
+                            allItems.forEach { item ->
+                                val d=item.date
+                                when {
+                                    item.personal!=null -> {
+                                        val e=item.personal
+                                        EventCard(e,onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
                                     }
-                                }
-                            }
-                            allBreaks.forEach { (group,p) ->
-                                val start=runCatching { LocalDate.parse(p.optString(0)) }.getOrNull()
-                                val end=runCatching { LocalDate.parse(p.optString(1)) }.getOrNull()
-                                if(start!=null && end!=null) Card(Modifier.fillMaxWidth().padding(vertical=3.dp),shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface)) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Text("🎒 "+p.optString(2),color=Ink,fontWeight=FontWeight.SemiBold)
-                                        Text(ui("Kumpulan $group • $start hingga $end","Group $group • $start to $end",english),color=Teal,fontSize=11.sp)
+                                    item.holiday!=null -> {
+                                        val h=item.holiday
+                                        Card(Modifier.fillMaxWidth().padding(vertical=3.dp).clickable { selected=d;month=YearMonth.from(d);tab=0 },shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface)) {
+                                            Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                                Text(celebrationIcon(h.optString("name")),fontSize=22.sp)
+                                                Spacer(Modifier.width(10.dp))
+                                                Column(Modifier.weight(1f)) {
+                                                    Text(holidayTitle(h.optString("name"),english),color=Ink,fontWeight=FontWeight.SemiBold)
+                                                    Text(d.format(DateTimeFormatter.ofPattern("EEEE, dd MMMM",locale)),color=Teal,fontSize=11.sp)
+                                                }
+                                                Icon(Icons.Default.ChevronRight,null,tint=Muted)
+                                            }
+                                        }
+                                    }
+                                    item.school!=null -> {
+                                        val (group,p)=item.school
+                                        val start=runCatching { LocalDate.parse(p.optString(0)) }.getOrNull()
+                                        val end=runCatching { LocalDate.parse(p.optString(1)) }.getOrNull()
+                                        if(start!=null && end!=null) Card(Modifier.fillMaxWidth().padding(vertical=3.dp).clickable { selected=d;month=YearMonth.from(d);tab=0 },shape=RoundedCornerShape(14.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface)) {
+                                            Column(Modifier.padding(12.dp)) {
+                                                Text("🎒 "+p.optString(2),color=Ink,fontWeight=FontWeight.SemiBold)
+                                                Text(ui("Kumpulan $group • $start hingga $end","Group $group • $start to $end",english),color=Teal,fontSize=11.sp)
+                                            }
+                                        }
                                     }
                                 }
                             }
