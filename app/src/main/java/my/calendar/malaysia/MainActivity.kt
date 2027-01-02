@@ -838,7 +838,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                     2 -> {
                         val upcoming = events.filter { runCatching { java.time.LocalDateTime.parse("${it.date}T${it.time}:00") }.getOrNull()?.isAfter(java.time.LocalDateTime.now()) == true }.sortedBy { it.date + "T" + it.time }
                         val past = events.size - upcoming.size
-                        Card(shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
+                        Card(shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Text(ui("Peringatan anda","Your reminders",english),color=Ink,fontWeight=FontWeight.Bold,fontSize=18.sp)
                                 Text(ui("Peringatan acara dijadualkan mengikut tarikh dan masa yang anda tetapkan.","Event reminders are scheduled using the date and time you set.",english),color=Muted,fontSize=12.sp)
