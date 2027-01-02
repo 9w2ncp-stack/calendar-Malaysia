@@ -23,10 +23,10 @@ object OfficialSchedulesRepository {
     private const val KWAP_URL = "https://www.kwap.gov.my/pension-services/jadual-pembayaran-pencen"
     private const val HASIL_URL = "https://www.hasil.gov.my/borang/program-memfail-borang-nyata/"
 
-    fun cached(context: Context): OfficialScheduleStatus {
+    fun cached(context: Context, year: Int = java.time.Year.now().value): OfficialScheduleStatus {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val rows = runCatching {
-            val array = JSONArray(prefs.getString("pension_2027", "[]"))
+            val array = JSONArray(prefs.getString("pension_$year", "[]"))
             (0 until array.length()).mapNotNull { i ->
                 array.optJSONObject(i)?.let {
                     PensionPayment(it.optString("month"), it.optString("date"), it.optString("day"))
@@ -34,15 +34,15 @@ object OfficialSchedulesRepository {
             }
         }.getOrDefault(emptyList())
         return OfficialScheduleStatus(rows, prefs.getLong("pension_updated", 0L),
-            prefs.getBoolean("tax_2027_published", false), prefs.getLong("tax_checked", 0L))
+            prefs.getBoolean("tax_${year}_published", false), prefs.getLong("tax_checked", 0L))
     }
 
-    suspend fun refresh(context: Context): OfficialScheduleStatus = withContext(Dispatchers.IO) {
+    suspend fun refresh(context: Context, year: Int = java.time.Year.now().value): OfficialScheduleStatus = withContext(Dispatchers.IO) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        var pensionRows = cached(context).pensionPayments
-        var pensionUpdated = cached(context).pensionUpdatedAt
-        var taxPublished = cached(context).taxPublished
-        var taxChecked = cached(context).taxCheckedAt
+        var pensionRows = cached(context, year).pensionPayments
+        var pensionUpdated = cached(context, year).pensionUpdatedAt
+        var taxPublished = cached(context, year).taxPublished
+        var taxChecked = cached(context, year).taxCheckedAt
 
         try {
             val html = fetch(KWAP_URL)
@@ -52,7 +52,7 @@ object OfficialSchedulesRepository {
                 rows.forEach { array.put(JSONObject().put("month", it.month).put("date", it.date).put("day", it.day)) }
                 pensionRows = rows
                 pensionUpdated = System.currentTimeMillis()
-                prefs.edit().putString("pension_2027", array.toString())
+                prefs.edit().putString("pension_$year", array.toString())
                     .putLong("pension_updated", pensionUpdated).apply()
             }
         } catch (_: Exception) { }
@@ -62,10 +62,10 @@ object OfficialSchedulesRepository {
             val plain = html.replace(Regex("<[^>]+>"), " ")
                 .replace("&nbsp;", " ").replace("&amp;", "&")
                 .replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
-            taxPublished = plain.contains("program memfail borang nyata (bn) bagi tahun 2027") &&
-                !plain.contains("program memfail borang nyata (bn) bagi tahun 2027 akan datang")
+            taxPublished = plain.contains("program memfail borang nyata (bn) bagi tahun $year") &&
+                !plain.contains("program memfail borang nyata (bn) bagi tahun $year akan datang")
             taxChecked = System.currentTimeMillis()
-            prefs.edit().putBoolean("tax_2027_published", taxPublished)
+            prefs.edit().putBoolean("tax_${year}_published", taxPublished)
                 .putLong("tax_checked", taxChecked).apply()
         } catch (_: Exception) { }
 
@@ -94,7 +94,7 @@ object OfficialSchedulesRepository {
                 .toList()
             if (cells.size < 3) return@mapNotNull null
             val month = cells.firstOrNull { value -> monthNames.any { value.contains(it) } } ?: return@mapNotNull null
-            val date = cells.firstOrNull { Regex("\\d{2}\\.\\d{2}\\.2027").containsMatchIn(it) } ?: return@mapNotNull null
+            val date = cells.firstOrNull { Regex("\\d{2}\\.\\d{2}\\.$year").containsMatchIn(it) } ?: return@mapNotNull null
             val day = cells.getOrNull(cells.indexOf(date) + 1).orEmpty()
             PensionPayment(monthNames.first { month.contains(it) }.lowercase(Locale("ms","MY"))
                 .replaceFirstChar { it.titlecase(Locale("ms","MY")) }, date, day)
