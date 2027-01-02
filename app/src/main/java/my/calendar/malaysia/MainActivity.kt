@@ -946,6 +946,24 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     }
                                 }
                                 Divider(color=Muted.copy(alpha=0.25f))
+                                Text(ui("Jadual pencen KWAP " + month.year,"KWAP pension schedule " + month.year,english),fontWeight=FontWeight.Bold,color=Ink,fontSize=16.sp)
+                                if (officialSchedules.pensionPayments.isEmpty()) {
+                                    Text(ui("Jadual pencen rasmi tahun " + month.year + " belum diterbitkan atau belum dapat disahkan. Data tahun lain tidak akan dipaparkan sebagai tahun ini.","The official pension schedule for " + month.year + " is not published or cannot yet be verified. Data from another year will not be shown as this year.",english),color=Muted,fontSize=12.sp)
+                                } else {
+                                    officialSchedules.pensionPayments.forEach { payment ->
+                                        Row(Modifier.fillMaxWidth().background(activeTheme.canvas.copy(alpha=0.72f),RoundedCornerShape(12.dp)).padding(12.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+                                            Text(payment.month,color=Ink,fontSize=13.sp,modifier=Modifier.weight(1f))
+                                            Text(payment.date,color=activeTheme.accent,fontSize=13.sp,fontWeight=FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                                Text(
+                                    if (officialSchedules.taxCheckedAt == 0L) ui("Status jadual cukai HASiL " + month.year + ": menunggu semakan sumber rasmi.","HASiL tax schedule " + month.year + ": waiting for official source check.",english)
+                                    else if (officialSchedules.taxPublished) ui("Jadual cukai HASiL " + month.year + ": penerbitan dikesan.","HASiL tax schedule " + month.year + ": publication detected.",english)
+                                    else ui("Jadual cukai HASiL " + month.year + ": belum diterbitkan atau belum dikesan pada sumber rasmi.","HASiL tax schedule " + month.year + ": not published or not detected on the official source.",english),
+                                    color=Muted,fontSize=12.sp
+                                )
+                                Divider(color=Muted.copy(alpha=0.25f))
                                 Text(ui("Gaji swasta / tarikh sendiri","Private salary / custom payday",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=17.sp)
                                 Text(ui("Tetapkan hari pembayaran biasa (1 hingga 31).","Set your usual payday (1 to 31).",english),color=Muted,fontSize=12.sp)
                                 val customDay = salaryDay.toIntOrNull()?.takeIf { it in 1..31 }
