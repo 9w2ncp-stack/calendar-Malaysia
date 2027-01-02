@@ -714,11 +714,11 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                         if(eventSection==0) {
                             Text(ui("Acara yang anda tambah sendiri","Events you have added",english),color=Muted,fontSize=12.sp)
-                            Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";eventCategory="other";birthDate="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Spacer(Modifier.width(6.dp));Text(ui("Tambah acara","Add event",english))}
+                            Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";eventCategory="other";birthDate="";eventFormError="";showAdd=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Add,null);Spacer(Modifier.width(6.dp));Text(ui("Tambah acara","Add event",english))}
                             val personalEvents=events.sortedBy { it.date }
                             if(personalEvents.isEmpty()) Text(ui("Belum ada acara peribadi. Tekan Tambah acara untuk bermula.","No personal events yet. Tap Add event to begin.",english),color=Muted,modifier=Modifier.padding(12.dp))
                             personalEvents.forEach { e ->
-                                EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;eventAttachments=e.attachments;showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
+                                EventCard(e,onEdit={editingEventId=e.id;title=e.title;note=e.note;eventDate=e.date;eventTime=e.time;eventCategory=e.category;birthDate=e.birthDate;eventAttachments=e.attachments;eventFormError="";showAdd=true},onDelete={ReminderScheduler.cancel(context,e.id);events=events.filterNot{it.id==e.id};saveEvents(context,events)},onOpen={selected=LocalDate.parse(e.date);month=YearMonth.from(selected);tab=0},english=english)
                             }
                         } else if(eventSection==1) {
                             Text(ui("Cuti umum dan cuti sekolah sepanjang tahun yang dipilih.","Public holidays and school breaks throughout the selected year.",english),color=Muted,fontSize=12.sp)
@@ -864,7 +864,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                 }
                             }
                         }
-                        Button(onClick={title="";note="";eventTime="09:00";eventCategory="other";birthDate="";eventDate=selected.toString();showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah peringatan","Add reminder",english)) }
+                        Button(onClick={title="";note="";eventTime="09:00";eventCategory="other";birthDate="";eventDate=selected.toString();eventFormError="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah peringatan","Add reminder",english)) }
                         if (upcoming.isEmpty()) {
                             Card(shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
                                 Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
