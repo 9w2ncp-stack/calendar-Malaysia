@@ -8,13 +8,15 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import org.json.JSONArray
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 object ReminderScheduler {
-    const val CHANNEL_ID = "calendar_event_reminders"
+    const val CHANNEL_ID = "calendar_event_celebrations_v2"
 
     fun schedule(context: Context, id: Long, date: String, time: String, title: String, note: String) {
         val trigger = runCatching {
@@ -80,8 +82,13 @@ object ReminderScheduler {
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "Peringatan acara", NotificationManager.IMPORTANCE_HIGH)
-                .apply { description = "Peringatan untuk acara yang disimpan dalam Kalendar Malaysia" }
+            val channel = NotificationChannel(CHANNEL_ID, "Peringatan & kejutan acara", NotificationManager.IMPORTANCE_HIGH)
+                .apply {
+                    description = "Ucapan istimewa, bunyi dan getaran untuk acara Kalendar Malaysia"
+                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 250, 120, 250)
+                }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -93,14 +100,41 @@ class ReminderReceiver : BroadcastReceiver() {
         val id = intent.getLongExtra("id", 0L)
         val title = intent.getStringExtra("title") ?: "Peringatan acara"
         val note = intent.getStringExtra("note").orEmpty()
+        var category = "other"
+        var years = 0
+        runCatching {
+            val rows = JSONArray(context.getSharedPreferences("calendar", Context.MODE_PRIVATE).getString("events", "[]") ?: "[]")
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                if (row.optLong("id") == id) {
+                    category = row.optString("category", "other")
+                    val origin = java.time.LocalDate.parse(row.optString("birthDate"))
+                    years = java.time.Period.between(origin, java.time.LocalDate.now()).years.coerceAtLeast(0)
+                    break
+                }
+            }
+        }
+        val celebration = when (category) {
+            "birthday" -> "🎂 Selamat Hari Lahir! Semoga panjang umur, sihat selalu dan dimurahkan rezeki."
+            "wedding" -> "💍 Selamat ulang tahun perkahwinan! Semoga kasih sayang kekal mekar dan bahagia hingga ke syurga."
+            "anniversary" -> "🎉 Selamat ulang tahun istimewa! Semoga hari ini membawa kenangan manis dan kebahagiaan."
+            "engagement" -> "💞 Selamat ulang tahun pertunangan! Semoga segala urusan menuju hari bahagia dipermudahkan."
+            "graduation" -> "🎓 Selamat ulang tahun kejayaan! Semoga terus maju dan berjaya."
+            "work" -> "💼 Selamat ulang tahun perkhidmatan! Terima kasih atas dedikasi dan usaha anda."
+            "house" -> "🏡 Selamat ulang tahun di rumah tersayang! Semoga sentiasa dipenuhi ketenangan dan kebahagiaan."
+            "business" -> "🏢 Selamat ulang tahun perniagaan! Semoga terus berkembang dan maju jaya."
+            else -> "🎊 Hari istimewa anda telah tiba!"
+        }
+        val message = if (category == "birthday" && years > 0) "$celebration Hari ini genap $years tahun." else celebration
         val openApp = PendingIntent.getActivity(context, id.hashCode(),
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
-            .setContentText(note.ifBlank { "Peringatan acara anda telah tiba." })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(note.ifBlank { "Peringatan acara anda telah tiba." }))
+            .setContentTitle(if (category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")) title else "Peringatan: $title")
+            .setContentText(if (category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")) message else note.ifBlank { "Peringatan acara anda telah tiba." })
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")) message + if(note.isBlank()) "" else "\n$note" else note.ifBlank { "Peringatan acara anda telah tiba." }))
+            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp)
