@@ -1462,8 +1462,6 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
         }
     }
 }
-@Composable
-
 private class ZoomableImageView(context:Context): ImageView(context) {
     private val imageMatrixValue=Matrix()
     private var scale=1f
@@ -1506,6 +1504,7 @@ private class ZoomableImageView(context:Context): ImageView(context) {
     }
 }
 
+@Composable
 private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEdit:()->Unit,english:Boolean=false) {
     var previewImage by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
