@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.ImageView
+import android.graphics.Matrix
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -343,6 +346,7 @@ private fun KalendarMalaysiaApp(context: Context) {
         } else calendarSyncStatus = "Kebenaran kalendar diperlukan untuk sync dua hala."
     }
     var showAdd by remember { mutableStateOf(false) }
+    var eventFormError by remember { mutableStateOf("") }
     var editingEventId by remember { mutableStateOf<Long?>(null) }
     var eventAttachments by remember { mutableStateOf<List<String>>(emptyList()) }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -700,7 +704,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             }
                         }
                         Spacer(Modifier.height(4.dp))
-                        Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";eventCategory="other";birthDate="";eventAttachments=emptyList();showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
+                        Button(onClick={title="";note="";eventDate=selected.toString();eventTime="09:00";eventCategory="other";birthDate="";eventAttachments=emptyList();eventFormError="";showAdd=true},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.Add,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah acara","Add event",english),fontSize=12.sp) }
                     }
                     1 -> {
                         Row(Modifier.fillMaxWidth().padding(bottom=10.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -1282,22 +1286,32 @@ private fun KalendarMalaysiaApp(context: Context) {
             OutlinedTextField(value=eventTime,onValueChange={v->eventTime=v.filter{it.isDigit()||it.toString()==":"}.take(5)},label={Text(ui("Masa (HH:mm)","Time (HH:mm)",english))},singleLine=true)
             OutlinedTextField(value=title,onValueChange={title=it},label={Text(ui("Nama acara","Event name",english))},singleLine=true)
             OutlinedTextField(value=note,onValueChange={note=it},label={Text(ui("Catatan (pilihan)","Notes (optional)",english))})
+            if(eventFormError.isNotBlank()) Text(eventFormError,color=Color(0xFFB3261E),fontSize=12.sp,fontWeight=FontWeight.SemiBold)
             Text(ui("Lampiran (gambar / PDF / fail)","Attachments (images / PDF / files)",english),color=Muted,fontSize=12.sp)
             OutlinedButton(onClick={attachmentPicker.launch(arrayOf("image/*","application/pdf","*/*"))},modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.AttachFile,null); Spacer(Modifier.width(6.dp)); Text(ui("Tambah gambar atau fail","Add image or file",english)) }
             eventAttachments.forEachIndexed { index, uri -> Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.fillMaxWidth()) { Icon(Icons.Default.InsertDriveFile,null,tint=Teal); Text(uri.substringAfterLast("/").take(36),modifier=Modifier.weight(1f),fontSize=11.sp,color=Ink,maxLines=1); TextButton(onClick={eventAttachments=eventAttachments.filterIndexed { i,_ -> i!=index }}) { Text(ui("Buang","Remove",english)) } } }
         }
     },confirmButton={TextButton(onClick={
-        val validBirth=!isAnnualEventCategory(eventCategory) || runCatching{LocalDate.parse(birthDate)}.isSuccess
-        if(title.isNotBlank() && validBirth && runCatching{LocalDate.parse(eventDate)}.isSuccess && eventTime.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && eventTime.substring(0,2).toInt() < 24) {
-            val existing=editingEventId?.let { id -> events.firstOrNull { it.id==id } }
-            val item=CalendarEvent(existing?.id ?: System.currentTimeMillis(),eventDate,title.trim(),note.trim(),eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "",eventAttachments)
-            if(existing!=null) ReminderScheduler.cancel(context,existing.id)
-            events=if(existing==null) events+item else events.map { if(it.id==existing.id) item else it }
-            saveEvents(context,events)
-            ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
+        val parsedDate=runCatching{LocalDate.parse(eventDate)}.getOrNull()
+        val parsedBirth=if(isAnnualEventCategory(eventCategory)) runCatching{LocalDate.parse(birthDate)}.getOrNull() else LocalDate.now()
+        val validTime=eventTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d"))
+        eventFormError=when {
+            title.isBlank() -> ui("Masukkan nama acara terlebih dahulu.","Enter an event title first.",english)
+            parsedDate==null -> ui("Tarikh acara tidak sah. Sila pilih tarikh semula.","Invalid event date. Please select the date again.",english)
+            parsedBirth==null -> ui("Sila pilih tarikh asal untuk acara tahunan.","Select the original date for this annual event.",english)
+            !validTime -> ui("Masa tidak sah. Gunakan format HH:mm (00:00–23:59).","Invalid time. Use HH:mm (00:00–23:59).",english)
+            else -> ""
         }
-        showAdd=false;editingEventId=null;eventAttachments=emptyList()
-    }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false;editingEventId=null}){Text(ui("Batal","Cancel",english))}})
+        if(eventFormError.isBlank()) runCatching {
+            val existing=editingEventId?.let { id -> events.firstOrNull { it.id==id } }
+            val item=CalendarEvent(existing?.id ?: System.currentTimeMillis(),parsedDate.toString(),title.trim(),note.trim(),eventTime,eventCategory,if(isAnnualEventCategory(eventCategory)) birthDate else "",eventAttachments)
+            val updated=if(existing==null) events+item else events.map { if(it.id==existing.id) item else it }
+            saveEvents(context,updated)
+            events=updated
+            ReminderScheduler.schedule(context,item.id,item.date,item.time,item.title,item.note)
+            showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError=""
+        }.onFailure { eventFormError=ui("Gagal menyimpan acara: ${it.message ?: "ralat tidak diketahui"}","Could not save event: ${it.message ?: "unknown error"}",english) }
+    }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError=""}){Text(ui("Batal","Cancel",english))}})
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
         LazyColumn(Modifier.heightIn(max=360.dp)){items(states){s->Text(s,Modifier.fillMaxWidth().clickable{state=s;context.getSharedPreferences("calendar",0).edit().putString("state",s).apply();showStates=false}.padding(10.dp),color=Ink)}}},
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
@@ -1449,7 +1463,51 @@ private fun CalendarGrid(month:YearMonth,selected:LocalDate,events:List<Calendar
     }
 }
 @Composable
+
+private class ZoomableImageView(context:Context): ImageView(context) {
+    private val imageMatrixValue=Matrix()
+    private var scale=1f
+    private var lastX=0f
+    private var lastY=0f
+    private val detector=ScaleGestureDetector(context,object:ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector:ScaleGestureDetector):Boolean {
+            val next=(scale*detector.scaleFactor).coerceIn(1f,6f)
+            val factor=next/scale
+            imageMatrixValue.postScale(factor,factor,detector.focusX,detector.focusY)
+            scale=next
+            imageMatrix=imageMatrixValue
+            return true
+        }
+    })
+    init { scaleType=ScaleType.MATRIX; setBackgroundColor(android.graphics.Color.BLACK) }
+    override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int) { super.onSizeChanged(w,h,oldw,oldh); resetImageMatrix() }
+    override fun setImageURI(uri:Uri?) { super.setImageURI(uri); post { resetImageMatrix() } }
+    private fun resetImageMatrix() {
+        val d=drawable ?: return
+        if(width<=0 || height<=0 || d.intrinsicWidth<=0 || d.intrinsicHeight<=0) return
+        val fit=minOf(width.toFloat()/d.intrinsicWidth,height.toFloat()/d.intrinsicHeight)
+        scale=1f
+        imageMatrixValue.reset()
+        imageMatrixValue.setScale(fit,fit)
+        imageMatrixValue.postTranslate((width-d.intrinsicWidth*fit)/2f,(height-d.intrinsicHeight*fit)/2f)
+        imageMatrix=imageMatrixValue
+    }
+    override fun onTouchEvent(event:MotionEvent):Boolean {
+        detector.onTouchEvent(event)
+        when(event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { lastX=event.x;lastY=event.y;return true }
+            MotionEvent.ACTION_MOVE -> if(!detector.isInProgress && scale>1f) {
+                val dx=event.x-lastX;val dy=event.y-lastY
+                imageMatrixValue.postTranslate(dx,dy);imageMatrix=imageMatrixValue
+            }
+        }
+        lastX=event.x;lastY=event.y
+        return true
+    }
+}
+
 private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEdit:()->Unit,english:Boolean=false) {
+    var previewImage by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{onOpen()},shape=RoundedCornerShape(14.dp)) {
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -1475,7 +1533,7 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
                             AndroidView(
                                 factory={ viewContext -> ImageView(viewContext).apply { scaleType=ImageView.ScaleType.CENTER_CROP; clipToOutline=true } },
                                 update={ imageView -> runCatching { imageView.setImageURI(Uri.parse(attachment)) }.onFailure { imageView.setImageDrawable(null) } },
-                                modifier=Modifier.size(58.dp).background(Color(0xFFE7EDF2),RoundedCornerShape(9.dp))
+                                modifier=Modifier.size(58.dp).background(Color(0xFFE7EDF2),RoundedCornerShape(9.dp)).clickable { previewImage=attachment }
                             )
                         }
                         if(imageAttachments.size>4) Text("+${imageAttachments.size-4}",color=Muted,fontSize=11.sp,modifier=Modifier.align(Alignment.CenterVertically))
@@ -1486,6 +1544,15 @@ private fun EventCard(event:CalendarEvent,onDelete:()->Unit,onOpen:()->Unit,onEd
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
                 IconButton(onClick=onEdit){Icon(Icons.Default.Edit,null,tint=Teal)}
                 IconButton(onClick=onDelete){Icon(Icons.Default.Delete,null,tint=Muted)}
+            }
+        }
+    }
+    previewImage?.let { uri ->
+        androidx.compose.ui.window.Dialog(onDismissRequest={previewImage=null},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                AndroidView(factory={ viewContext -> ZoomableImageView(viewContext) },update={ view -> view.setImageURI(Uri.parse(uri)) },modifier=Modifier.fillMaxSize())
+                IconButton(onClick={previewImage=null},modifier=Modifier.align(Alignment.TopEnd).padding(12.dp)) { Icon(Icons.Default.Close,contentDescription=ui("Tutup gambar","Close image",english),tint=Color.White) }
+                Text(ui("Cubit untuk zum • Seret untuk gerakkan","Pinch to zoom • Drag to pan",english),color=Color.White,fontSize=12.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(16.dp))
             }
         }
     }
