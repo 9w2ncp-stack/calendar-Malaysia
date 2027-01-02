@@ -19,6 +19,11 @@ object ReminderScheduler {
     const val CHANNEL_ID = "calendar_event_celebrations_v2"
 
     fun schedule(context: Context, id: Long, date: String, time: String, title: String, note: String) {
+        val settings = context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE)
+        if (!settings.getBoolean("enabled", true)) {
+            cancel(context, id)
+            return
+        }
         val trigger = runCatching {
             LocalDateTime.parse("${date}T${time}:00").atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }.getOrNull() ?: return
@@ -80,14 +85,24 @@ object ReminderScheduler {
         }
     }
 
+    fun channelId(context: Context): String {
+        val settings = context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE)
+        return CHANNEL_ID + (if (settings.getBoolean("sound", true)) "_sound" else "_silent") +
+            (if (settings.getBoolean("vibration", true)) "_vibrate" else "_still")
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL_ID, "Peringatan & kejutan acara", NotificationManager.IMPORTANCE_HIGH)
+            val settings = context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE)
+            val sound = settings.getBoolean("sound", true)
+            val vibration = settings.getBoolean("vibration", true)
+            val channel = NotificationChannel(channelId(context), "Peringatan & kejutan acara", NotificationManager.IMPORTANCE_HIGH)
                 .apply {
-                    description = "Ucapan istimewa, bunyi dan getaran untuk acara Kalendar Malaysia"
-                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
-                    enableVibration(true)
-                    vibrationPattern = longArrayOf(0, 250, 120, 250)
+                    description = "Tetapan bunyi dan getaran peringatan Kalendar Malaysia"
+                    setSound(if (sound) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) else null,
+                        if (sound) AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build() else null)
+                    enableVibration(vibration)
+                    vibrationPattern = if (vibration) longArrayOf(0, 250, 120, 250) else null
                 }
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -114,7 +129,8 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
         }
-        val celebration = when (category) {
+        val celebrationsEnabled = context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE).getBoolean("celebrations", true)
+        val celebration = if (celebrationsEnabled) when (category) {
             "birthday" -> "🎂 Selamat Hari Lahir! Semoga panjang umur, sihat selalu dan dimurahkan rezeki."
             "wedding" -> "💍 Selamat ulang tahun perkahwinan! Semoga kasih sayang kekal mekar dan bahagia hingga ke syurga."
             "anniversary" -> "🎉 Selamat ulang tahun istimewa! Semoga hari ini membawa kenangan manis dan kebahagiaan."
@@ -124,17 +140,17 @@ class ReminderReceiver : BroadcastReceiver() {
             "house" -> "🏡 Selamat ulang tahun di rumah tersayang! Semoga sentiasa dipenuhi ketenangan dan kebahagiaan."
             "business" -> "🏢 Selamat ulang tahun perniagaan! Semoga terus berkembang dan maju jaya."
             else -> "🎊 Hari istimewa anda telah tiba!"
-        }
-        val message = if (category == "birthday" && years > 0) "$celebration Hari ini genap $years tahun." else celebration
+        } else ""
+        val message = if (celebrationsEnabled && category == "birthday" && years > 0) "$celebration Hari ini genap $years tahun." else celebration
         val openApp = PendingIntent.getActivity(context, id.hashCode(),
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, ReminderScheduler.channelId(context))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(if (category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")) title else "Peringatan: $title")
             .setContentText(if (category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")) message else note.ifBlank { "Peringatan acara anda telah tiba." })
             .setStyle(NotificationCompat.BigTextStyle().bigText(if (category in setOf("birthday","wedding","anniversary","engagement","graduation","work","house","business")) message + if(note.isBlank()) "" else "\n$note" else note.ifBlank { "Peringatan acara anda telah tiba." }))
-            .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
+            .setDefaults(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) (if (context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE).getBoolean("sound", true)) NotificationCompat.DEFAULT_SOUND else 0) or (if (context.getSharedPreferences("calendar_reminder_settings", Context.MODE_PRIVATE).getBoolean("vibration", true)) NotificationCompat.DEFAULT_VIBRATE else 0) else 0)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp)
