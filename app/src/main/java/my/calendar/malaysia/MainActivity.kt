@@ -1336,6 +1336,24 @@ private fun KalendarMalaysiaApp(context: Context) {
             showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError="";weddingVenue=""
         }.onFailure { eventFormError=ui("Gagal menyimpan acara: ${it.message ?: "ralat tidak diketahui"}","Could not save event: ${it.message ?: "unknown error"}",english) }
     }){Text(ui("Simpan","Save",english))}},dismissButton={TextButton(onClick={showAdd=false;editingEventId=null;eventAttachments=emptyList();eventFormError=""}){Text(ui("Batal","Cancel",english))}})
+    pendingWeddingAnniversary?.let { invitation ->
+        AlertDialog(
+            onDismissRequest={ pendingWeddingAnniversary=null },
+            title={Text(ui("Peringatan ulang tahun perkahwinan?","Wedding anniversary reminder?",english))},
+            text={Text(ui("Adakah anda mahu tambah acara ulang tahun perkahwinan berulang setiap tahun untuk ${invitation.title}? Jemputan asal akan kekal berasingan.","Would you like to add a separate annual wedding anniversary reminder for ${invitation.title}? The original invitation will remain unchanged.",english))},
+            confirmButton={TextButton(onClick={
+                runCatching {
+                    val origin=LocalDate.parse(invitation.date)
+                    val annual=CalendarEvent(System.currentTimeMillis()+1, nextAnnualOccurrence(origin,LocalDate.now()).toString(), invitation.title, ui("Peringatan tahunan • berdasarkan jemputan asal ${invitation.date}","Annual reminder • based on original invitation ${invitation.date}",english), invitation.time,"wedding",origin.toString(),emptyList())
+                    val updated=events+annual
+                    saveEvents(context,updated);events=updated
+                    ReminderScheduler.schedule(context,annual.id,annual.date,annual.time,annual.title,annual.note)
+                }.onFailure { eventFormError=ui("Gagal membuat peringatan tahunan: ${it.message}","Could not create annual reminder: ${it.message}",english) }
+                pendingWeddingAnniversary=null
+            }){Text(ui("Ya, tambah","Yes, add",english))}},
+            dismissButton={TextButton(onClick={pendingWeddingAnniversary=null}){Text(ui("Tidak","No",english))}}
+        )
+    }
     if(showStates) AlertDialog(onDismissRequest={showStates=false},title={Text(ui("Pilih negeri","Choose state",english))},text={
         LazyColumn(Modifier.heightIn(max=360.dp)){items(states){s->Text(s,Modifier.fillMaxWidth().clickable{state=s;context.getSharedPreferences("calendar",0).edit().putString("state",s).apply();showStates=false}.padding(10.dp),color=Ink)}}},
         confirmButton={TextButton(onClick={showStates=false}){Text(ui("Tutup","Close",english))}})
