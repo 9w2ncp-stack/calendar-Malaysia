@@ -133,6 +133,9 @@ object ReminderScheduler {
             // only when their IDs are tracked in the scheduler ledger.
             (oldIds - activeIds).forEach { cancel(context, it) }
             prefs.edit().putStringSet("scheduled_ids", activeIds.map { it.toString() }.toSet()).apply()
+            recordDiagnostic(context, "Penjadualan semula selesai: ${activeIds.size} acara")
+        }.onFailure { failure ->
+            recordDiagnostic(context, "Penjadualan semula gagal: ${failure.message}")
         }
     }
 
