@@ -207,6 +207,11 @@ private suspend fun refreshHolidayData(context: Context, year: Int): JSONObject?
             val json = connection.inputStream.bufferedReader().use { it.readText() }
             val parsed = JSONObject(json)
             if (parsed.optInt("year") != year) return@withContext null
+            val holidays = parsed.optJSONArray("holidays") ?: JSONArray()
+            for (i in 0 until holidays.length()) {
+                val date = holidays.optJSONObject(i)?.optString("date").orEmpty()
+                if (!runCatching { LocalDate.parse(date).year == year }.getOrDefault(false)) return@withContext null
+            }
             context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit().putString("calendar_data_$year", json).putLong("calendar_updated_$year", System.currentTimeMillis()).apply()
             parsed
         } finally { connection.disconnect() }
@@ -233,10 +238,13 @@ private suspend fun refreshSalaryData(context: Context, year: Int): JSONObject? 
             val parsed = JSONObject(body)
             val payments = parsed.optJSONArray("payments")
             if (parsed.optInt("year") != year || payments == null || payments.length() != 12) return@withContext null
+            val paymentMonths = mutableSetOf<Int>()
             for (i in 0 until payments.length()) {
                 val date = payments.optJSONObject(i)?.optString("date").orEmpty()
-                if (!runCatching { LocalDate.parse(date).year == year }.getOrDefault(false)) return@withContext null
+                val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return@withContext null
+                if (parsedDate.year != year || !paymentMonths.add(parsedDate.monthValue)) return@withContext null
             }
+            if (paymentMonths != (1..12).toSet()) return@withContext null
             context.getSharedPreferences("calendar", Context.MODE_PRIVATE).edit()
                 .putString("salary_data_$year", body)
                 .putString("salary_data", body)
@@ -578,7 +586,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                             if (holidayResult != null) data = holidayResult
                             val prayerResult = PrayerTimesRepository.refresh(context, prayerZone, YearMonth.now())
                             prayerRows = prayerResult
-                            val salaryResult = refreshSalaryData(context, YearMonth.now().year)
+                            val salaryResult = refreshSalaryData(context, year)
                             if (salaryResult != null) salaryData = salaryResult
                             val holidayOk = holidayResult != null
                             val prayerOk = prayerResult.isNotEmpty()
@@ -923,7 +931,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                                     Spacer(Modifier.width(9.dp))
                                     Text(ui("GAJI & KEWANGAN","PAYDAY & FINANCE",english),fontWeight=FontWeight.ExtraBold,color=activeTheme.blue,fontSize=12.sp)
                                 }
-                                Text(ui("Tarikh gaji penjawat awam ${YearMonth.now().year}","Public service salary dates ${YearMonth.now().year}",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=21.sp,lineHeight=27.sp)
+                                Text(ui("Tarikh gaji penjawat awam ${month.year}","Public service salary dates ${month.year}",english),fontWeight=FontWeight.Bold,color=Ink,fontSize=21.sp,lineHeight=27.sp)
                                 Text(ui("Jadual rasmi JANM. Tarikh gaji sektor swasta perlu ditetapkan mengikut majikan.","Official JANM schedule. Private-sector paydays should be set according to the employer.",english),color=Muted,fontSize=13.sp,lineHeight=20.sp)
                                 val payments = salaryData?.optJSONArray("payments") ?: JSONArray()
                                 if (payments.length() == 0) Text(ui("Jadual rasmi bagi tahun ini belum tersedia. Data akan dikemas kini apabila sumber JANM diterbitkan.","The official schedule for this year is not available yet. Data will update when JANM publishes it.",english),color=Muted,fontSize=12.sp)
