@@ -894,7 +894,7 @@ private fun KalendarMalaysiaApp(context: Context) {
                         }
                     }
                     3 -> {
-                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.surface),modifier=Modifier.fillMaxWidth()) {
+                        Card(shape=RoundedCornerShape(22.dp),colors=CardDefaults.cardColors(containerColor=MalaysiaSurface),modifier=Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Card(shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=activeTheme.blue),modifier=Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(16.dp)) {
