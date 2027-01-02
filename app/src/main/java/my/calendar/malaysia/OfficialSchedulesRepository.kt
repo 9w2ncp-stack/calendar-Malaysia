@@ -33,8 +33,8 @@ object OfficialSchedulesRepository {
                 }
             }
         }.getOrDefault(emptyList())
-        return OfficialScheduleStatus(rows, prefs.getLong("pension_updated", 0L),
-            prefs.getBoolean("tax_${year}_published", false), prefs.getLong("tax_checked", 0L))
+        return OfficialScheduleStatus(rows, prefs.getLong("pension_updated_$year", 0L),
+            prefs.getBoolean("tax_${year}_published", false), prefs.getLong("tax_checked_$year", 0L))
     }
 
     suspend fun refresh(context: Context, year: Int = java.time.Year.now().value): OfficialScheduleStatus = withContext(Dispatchers.IO) {
@@ -53,7 +53,7 @@ object OfficialSchedulesRepository {
                 pensionRows = rows
                 pensionUpdated = System.currentTimeMillis()
                 prefs.edit().putString("pension_$year", array.toString())
-                    .putLong("pension_updated", pensionUpdated).apply()
+                    .putLong("pension_updated_$year", pensionUpdated).apply()
             }
         } catch (_: Exception) { }
 
@@ -66,7 +66,7 @@ object OfficialSchedulesRepository {
                 !plain.contains("program memfail borang nyata (bn) bagi tahun $year akan datang")
             taxChecked = System.currentTimeMillis()
             prefs.edit().putBoolean("tax_${year}_published", taxPublished)
-                .putLong("tax_checked", taxChecked).apply()
+                .putLong("tax_checked_$year", taxChecked).apply()
         } catch (_: Exception) { }
 
         OfficialScheduleStatus(pensionRows, pensionUpdated, taxPublished, taxChecked)
@@ -99,6 +99,18 @@ object OfficialSchedulesRepository {
             PensionPayment(monthNames.first { month.contains(it) }.lowercase(Locale("ms","MY"))
                 .replaceFirstChar { it.titlecase(Locale("ms","MY")) }, date, day)
         }.toList()
-        return rows.distinctBy { it.date }.take(12)
+        val unique = rows.distinctBy { it.date }
+        if (unique.size != 12) return emptyList()
+        val parsed = unique.mapNotNull { row ->
+            val match = Regex("(\\d{2})\\.(\\d{2})\\.$year").find(row.date) ?: return@mapNotNull null
+            val day = match.groupValues[1].toIntOrNull() ?: return@mapNotNull null
+            val month = match.groupValues[2].toIntOrNull() ?: return@mapNotNull null
+            runCatching { java.time.LocalDate.of(year, month, day) }.getOrNull()?.let { row }
+        }
+        val months = parsed.mapNotNull { row ->
+            Regex("\\d{2}\\.(\\d{2})\\.$year").find(row.date)?.groupValues?.get(1)?.toIntOrNull()
+        }.toSet()
+        if (parsed.size != 12 || months != (1..12).toSet()) return emptyList()
+        return parsed
     }
 }
